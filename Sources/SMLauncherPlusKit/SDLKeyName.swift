@@ -24,6 +24,57 @@ public enum SDLKeyName {
         69: "Keypad +", 75: "Keypad /", 76: "Keypad Enter", 78: "Keypad -", 81: "Keypad =", 71: "Numlock",
     ]
 
+    /// keybinds.ini's names for mouse buttons, by SDL button number - 1: left, middle, right, back, forward.
+    public static let mouseNames = ["Mouse1", "Mouse2", "Mouse3", "Mouse4", "Mouse5"]
+
+    /// The name for a Mac mouse button (NSEvent.buttonNumber: 0 left, 1 right, 2 middle, 3 and 4 the side buttons).
+    public static func name(macMouseButton button: Int) -> String? {
+        switch button {
+        case 0: "Mouse1"
+        case 1: "Mouse3"
+        case 2: "Mouse2"
+        case 3: "Mouse4"
+        case 4: "Mouse5"
+        default: nil
+        }
+    }
+
+    /// The number config.ini's [Controller] action keys hold: the SDL scancode, or 512 + the SDL
+    /// button for a mouse button (513 is Mouse1). Nil for a name the game doesn't know.
+    public static func code(of name: String) -> Int? {
+        if let index = mouseNames.firstIndex(where: { $0.caseInsensitiveCompare(name) == .orderedSame }) { return 513 + index }
+        return scancodes.first { $0.key.caseInsensitiveCompare(name) == .orderedSame }?.value
+    }
+
+    /// The name for such a number, or nil for 0 (unbound) and codes the launcher can't name.
+    public static func name(code: Int) -> String? {
+        if (513...517).contains(code) { return mouseNames[code - 513] }
+        return scancodeNames[code]
+    }
+
+    /// SDL_Scancode values (the USB HID usage) for every key the table above names.
+    private static let scancodes: [String: Int] = {
+        var codes: [String: Int] = [:]
+        for (i, letter) in "ABCDEFGHIJKLMNOPQRSTUVWXYZ".enumerated() { codes[String(letter)] = 4 + i }
+        for (i, digit) in "1234567890".enumerated() { codes[String(digit)] = 30 + i }
+        for i in 1...12 { codes["F\(i)"] = 57 + i }
+        for i in 1...9 { codes["Keypad \(i)"] = 88 + i }
+        let others: [String: Int] = [
+            "Return": 40, "Escape": 41, "Backspace": 42, "Tab": 43, "Space": 44, "-": 45, "=": 46, "[": 47, "]": 48,
+            "\\": 49, ";": 51, "'": 52, "`": 53, ",": 54, ".": 55, "/": 56, "CapsLock": 57,
+            "Insert": 73, "Home": 74, "PageUp": 75, "Delete": 76, "End": 77, "PageDown": 78,
+            "Right": 79, "Left": 80, "Down": 81, "Up": 82, "Numlock": 83,
+            "Keypad /": 84, "Keypad *": 85, "Keypad -": 86, "Keypad +": 87, "Keypad Enter": 88, "Keypad 0": 98, "Keypad .": 99,
+            "Keypad =": 103, "F13": 104, "F14": 105, "F15": 106,
+            "Left Ctrl": 224, "Left Shift": 225, "Left Alt": 226, "Left GUI": 227,
+            "Right Ctrl": 228, "Right Shift": 229, "Right Alt": 230, "Right GUI": 231,
+        ]
+        codes.merge(others) { a, _ in a }
+        return codes
+    }()
+
+    private static let scancodeNames: [Int: String] = Dictionary(scancodes.map { ($0.value, $0.key) }, uniquingKeysWith: { a, _ in a })
+
     /// The modifier keys, which macOS reports as flag changes rather than key presses.
     public static let modifierKeyCodes: Set<UInt16> = [54, 55, 56, 57, 58, 59, 60, 61, 62]
 }

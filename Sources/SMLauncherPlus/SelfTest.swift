@@ -209,6 +209,16 @@ extension SelfTest {
         }
         Self.check("Skippable intro and Faster elevators (3x) are saved",
                    introSkip != nil && ModState.read(from: mods.root).isEnabled(introSkip!) && mods.error == nil)
+        // 0.4.16: each weapon keeps its own right-stick direction (checked on a copy, nothing written).
+        if let layout = features.first(where: { $0.key == "super-metroid.controls/radial-layout" }),
+           let grapple = layout.options.first(where: { $0.id == "grapple-position" }),
+           let missile = layout.options.first(where: { $0.id == "missile-position" }) {
+            var copy = mods.state
+            copy.setValue("up", of: grapple, in: layout)
+            Self.check("a right-stick position already taken swaps with the weapon that had it",
+                       copy.value(of: grapple, in: layout) == "up" && copy.value(of: missile, in: layout) == "left",
+                       "missile \(copy.value(of: missile, in: layout))")
+        }
         // S-010: display settings written where the game reads them.
         var display = DisplaySettings.read(game: profile.gameFolder)
         let presets = ShaderPreset.list(game: profile.gameFolder)
@@ -237,9 +247,20 @@ extension SelfTest {
         check("unchanged controls leave config.ini as it was",
               (try? String(contentsOf: DisplaySettings.configFile(game: profile.gameFolder), encoding: .utf8)) == configBefore)
         controls.keys[.b] = "Space"
+        controls.keys[.select] = "Mouse3"
         controls.buttons[.l] = "L2"
+        // 0.4.16: Fire missile on a left click and the right trigger.
+        controls.missileKey = SDLKeyName.code(of: "Mouse1") ?? 0
+        controls.missilePad = PadBinding.binding(forButton: "R2") ?? 0
         do { try controls.write(game: profile.gameFolder) } catch { check("controls are saved", false, "\(error)") }
         check("controls read back as written", ControlSettings.read(game: profile.gameFolder) == controls)
+        check("Fire missile is saved in config.ini's [Controller]",
+              IniFile(text: (try? String(contentsOf: DisplaySettings.configFile(game: profile.gameFolder), encoding: .utf8)) ?? "")
+                .value("Action1Key", in: "Controller") == "513")
+        let diagnosticsShown = GameplayDiagnostics.isSupported(gameVersion: profile.gameVersion)
+        if diagnosticsShown {
+            check("Gameplay Diagnostics starts on", GameplayDiagnostics.isOn(game: profile.gameFolder))
+        }
         // S-022: the Zero Mission map art chosen inside the player's .zip (SM_GBA_ZIP), read in place.
         let gbaZip = ProcessInfo.processInfo.environment["SM_GBA_ZIP"]
         let pauseMap = mods.packages.flatMap(\.features).first { $0.key == "super-metroid.map-hud/pause-map" }
@@ -277,6 +298,12 @@ extension SelfTest {
         check("the game read the profile's config.ini", arguments.contains("config parsed"))
         check("the game read the keys from keybinds.ini", arguments.contains("[Keybinds] Loaded"),
               arguments.components(separatedBy: "\n").first { $0.contains("Keybinds") } ?? "no Keybinds line")
+        let refused = arguments.components(separatedBy: "\n").filter { $0.contains("Can't parse") || $0.contains("Unknown key") }
+        check("the game accepts the mouse key and Fire missile", refused.isEmpty, refused.joined(separator: " | "))
+        if diagnosticsShown {
+            check("with Gameplay Diagnostics on, the game records the run", arguments.contains("-replay] recording"),
+                  arguments.components(separatedBy: "\n").first { $0.contains("-replay]") } ?? "no replay line")
+        }
         check("the game uses the widescreen shape and HUD place from the Display tab",
               arguments.contains("custom renderer: 1 aspect=21:9") && arguments.contains("hud=0"),
               arguments.components(separatedBy: "\n").first { $0.contains("custom renderer") } ?? "no renderer line")

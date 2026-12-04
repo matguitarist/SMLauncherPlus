@@ -34,6 +34,9 @@ public struct ModFeature: Identifiable, Equatable, Sendable {
     public var options: [ModOption]
     /// Files the player picks for this feature (S-022).
     public var resources: [ModResource] = []
+    /// Choice options that may not hold the same value, such as the right stick's weapon positions:
+    /// the game refuses a state where two of them match.
+    public var distinctOptions: [String] = []
 
     /// "package/feature", unique across packages.
     public var key: String { packageID + "/" + id }
@@ -57,6 +60,14 @@ public struct ModOption: Identifiable, Equatable, Sendable {
     public var kind: Kind
     /// As the game stores it: "true", "3x", "8".
     public var defaultValue: String
+
+    /// The label a choice value shows, or the value itself.
+    public func label(of value: String) -> String {
+        if case .choice(let choices) = kind, let choice = choices.first(where: { $0.value == value }), !choice.label.isEmpty {
+            return choice.label
+        }
+        return value
+    }
 
     /// The game's validate_option_value: an unknown choice or an out-of-range integer is refused.
     public func accepts(_ value: String) -> Bool {
@@ -155,6 +166,9 @@ public enum ModCatalog {
                 case "group": package.features[i].group = value.string ?? "General"
                 case "default_enabled": package.features[i].defaultEnabled = value.bool ?? false
                 case "experimental": package.features[i].experimental = value.bool ?? false
+                case "distinct_options":
+                    package.features[i].distinctOptions = (value.string ?? "").split(separator: ",")
+                        .map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
                 case "requires":
                     package.features[i].requires = (value.string ?? "").split(separator: ",")
                         .map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
@@ -350,10 +364,23 @@ public struct ModState: Equatable, Sendable {
         return option.defaultValue
     }
 
-    public mutating func setValue(_ value: String, of option: ModOption, in feature: ModFeature) {
-        guard option.accepts(value) else { return }
+    /// Sets an option. When the feature keeps a set of options distinct, the one that held `value`
+    /// takes this option's old value, so two weapons never share a direction. Returns the options swapped.
+    @discardableResult
+    public mutating func setValue(_ value: String, of option: ModOption, in feature: ModFeature) -> [ModOption] {
+        guard option.accepts(value) else { return [] }
+        var swapped: [ModOption] = []
+        if feature.distinctOptions.contains(option.id) {
+            let old = self.value(of: option, in: feature)
+            for other in feature.options where other.id != option.id && feature.distinctOptions.contains(other.id)
+                && self.value(of: other, in: feature) == value && other.accepts(old) {
+                features[feature.key, default: .init()].values[other.id] = old
+                swapped.append(other)
+            }
+        }
         features[feature.key, default: .init()].values[option.id] = value
         packages[feature.packageID] = packages[feature.packageID] ?? ""
+        return swapped
     }
 
     /// Turns a feature on or off with the game's rules: on also turns on what it requires and turns off

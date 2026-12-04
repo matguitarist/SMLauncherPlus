@@ -121,6 +121,16 @@
         }
       }
     },
+    "%@ moved to %@ so each one keeps its own direction.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ passe à %2$@ pour que chaque arme garde sa propre direction."
+          }
+        }
+      }
+    },
     "%@ not installed yet": {
       "localizations": {
         "fr": {
@@ -691,12 +701,12 @@
         }
       }
     },
-    "Click a key, then press the new one. The keyboard and a controller work at the same time. Changes apply the next time you play %@.": {
+    "Click a key, then press the new one or click a mouse button. The keyboard and a controller work at the same time. Changes apply the next time you play %@.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cliquez sur une touche, puis appuyez sur la nouvelle. Le clavier et une manette fonctionnent en même temps. Les changements s’appliqueront la prochaine fois que vous jouerez à %@."
+            "value": "Cliquez sur une touche, puis appuyez sur la nouvelle ou cliquez avec un bouton de la souris. Le clavier et une manette fonctionnent en même temps. Les changements s’appliqueront la prochaine fois que vous jouerez à %@."
           }
         }
       }
@@ -847,6 +857,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Supprimer…"
+          }
+        }
+      }
+    },
+    "Diagnostics": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diagnostics"
           }
         }
       }
@@ -1041,6 +1061,26 @@
         }
       }
     },
+    "Fire Missile": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tirer un missile"
+          }
+        }
+      }
+    },
+    "Fires one missile without changing the selected weapon. It uses the device Player 1 plays with.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tire un missile sans changer l’arme choisie. Fonctionne avec l’appareil du joueur 1."
+          }
+        }
+      }
+    },
     "Fit to window": {
       "localizations": {
         "fr": {
@@ -1167,6 +1207,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Projet du jeu"
+          }
+        }
+      }
+    },
+    "Gameplay Diagnostics": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diagnostics de jeu"
           }
         }
       }
@@ -1441,6 +1491,16 @@
         }
       }
     },
+    "Key %lld": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touche %lld"
+          }
+        }
+      }
+    },
     "Key for %@": {
       "localizations": {
         "fr": {
@@ -1557,6 +1617,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bouton de gauche"
+          }
+        }
+      }
+    },
+    "Left Click": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clic gauche"
           }
         }
       }
@@ -1721,12 +1791,42 @@
         }
       }
     },
+    "Middle Click": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clic du milieu"
+          }
+        }
+      }
+    },
     "Mods": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Mods"
+          }
+        }
+      }
+    },
+    "Mouse Button 4": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bouton 4 de la souris"
+          }
+        }
+      }
+    },
+    "Mouse Button 5": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bouton 5 de la souris"
           }
         }
       }
@@ -1981,6 +2081,16 @@
         }
       }
     },
+    "Other (%lld)": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autre (%lld)"
+          }
+        }
+      }
+    },
     "Over the original picture": {
       "localizations": {
         "fr": {
@@ -2081,12 +2191,12 @@
         }
       }
     },
-    "Press a key…": {
+    "Press a key or click…": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Appuyez sur une touche…"
+            "value": "Touche ou clic…"
           }
         }
       }
@@ -2207,6 +2317,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lire ce que le jeu a écrit avant de s’arrêter"
+          }
+        }
+      }
+    },
+    "Records your inputs and replay checkpoints in the profile's logs, so a problem can be reproduced. Report a Problem adds them to the report. Nothing is sent anywhere.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistre vos commandes et des points de reprise dans les journaux du profil, pour reproduire un problème. Signaler un problème les ajoute au rapport. Rien n’est envoyé nulle part."
           }
         }
       }
@@ -2507,6 +2627,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bouton de droite"
+          }
+        }
+      }
+    },
+    "Right Click": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clic droit"
           }
         }
       }

@@ -243,6 +243,35 @@ public struct DisplaySettings: Equatable, Sendable {
 }
 
 
+/// Gameplay Diagnostics (0.4.16): the game records inputs and replay checkpoints into logs/ so a
+/// problem can be reproduced. sm-video.ini's [SuperMetroidVideo] ReplayRecording, on unless it's 0.
+public enum GameplayDiagnostics {
+    static let key = "ReplayRecording"
+
+    /// The first version that reads the switch; older ones always record.
+    public static let firstVersion = "0.4.16"
+
+    public static func isSupported(gameVersion: String) -> Bool {
+        gameVersion.compare(firstVersion, options: .numeric) != .orderedAscending
+    }
+
+    public static func isOn(video: IniFile) -> Bool {
+        video.value(key, in: DisplaySettings.videoSection).map { $0.trimmingCharacters(in: .whitespaces) != "0" } ?? true
+    }
+
+    public static func isOn(game: URL) -> Bool {
+        isOn(video: IniFile(text: (try? String(contentsOf: DisplaySettings.videoFile(game: game), encoding: .utf8)) ?? "", separator: "="))
+    }
+
+    /// Writes only ReplayRecording; the rest of sm-video.ini stays as it was.
+    public static func set(_ on: Bool, game: URL) throws {
+        let file = DisplaySettings.videoFile(game: game)
+        var video = IniFile(text: (try? String(contentsOf: file, encoding: .utf8)) ?? "", separator: "=")
+        video.set(key, to: on ? "1" : "0", in: DisplaySettings.videoSection)
+        try video.text.write(to: file, atomically: true, encoding: .utf8)
+    }
+}
+
 /// The sound settings the launcher shows for a profile (S-011): config.ini's [Sound] EnableAudio and
 /// Volume, 0 to 100. In the game, Keypad + and Keypad - move the volume too, in steps of 5.
 public struct SoundSettings: Equatable, Sendable {

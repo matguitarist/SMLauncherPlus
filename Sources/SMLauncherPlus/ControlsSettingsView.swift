@@ -13,8 +13,8 @@ struct ControlsSettingsView: View {
     @State private var loadedFor: UUID?
     @State private var saveError: String?
     @State private var controllers = ControllerMonitor()
-    /// The button waiting for a key press.
-    @State private var listening: SNESButton?
+    /// The row waiting for a key press or a click.
+    @State private var listening: KeyTarget?
     @State private var monitor: Any?
 
     var body: some View {
@@ -62,7 +62,7 @@ struct ControlsSettingsView: View {
                             }
                         }
                         .accessibilityElement(children: .combine)
-                        keyCell(button)
+                        keyCell(.button(button))
                         Picker(button.title, selection: padBinding(button)) {
                             ForEach(PadButton.all, id: \.self) { name in
                                 Text(PadButton.title(name)).tag(name)
@@ -77,6 +77,7 @@ struct ControlsSettingsView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
+                missileRow
             }
             .tint(.primary)
             HStack {
@@ -102,7 +103,7 @@ struct ControlsSettingsView: View {
         if model.isPlaying {
             Text("Quit the game to change these settings.")
         } else {
-            Text("Click a key, then press the new one. The keyboard and a controller work at the same time. Changes apply the next time you play \(model.currentProfile?.name ?? "").")
+            Text("Click a key, then press the new one or click a mouse button. The keyboard and a controller work at the same time. Changes apply the next time you play \(model.currentProfile?.name ?? "").")
         }
     }
 
@@ -113,23 +114,71 @@ struct ControlsSettingsView: View {
 
     // MARK: Keyboard
 
-    private func keyCell(_ button: SNESButton) -> some View {
-        let warning = conflict(button)
+    // MARK: Fire missile
+
+    /// 0.4.16's Fire missile: one missile per press, whatever weapon is selected. Unbound by default.
+    private var missileRow: some View {
+        GridRow {
+            Text("Fire Missile")
+            .help("Fires one missile without changing the selected weapon. It uses the device Player 1 plays with.")
+            keyCell(.missile)
+            Picker("Fire Missile", selection: missilePadBinding) {
+                Text("Not set").tag(0)
+                ForEach(PadButton.all, id: \.self) { name in
+                    if let binding = PadBinding.binding(forButton: name) {
+                        Text(PadButton.title(name)).tag(binding)
+                    }
+                }
+                if settings.missilePad != 0, PadBinding.button(for: settings.missilePad) == nil {
+                    Text("Other (\(settings.missilePad))").tag(settings.missilePad)
+                }
+            }
+            .labelsHidden()
+            .pickerStyle(.menu)
+            .buttonStyle(.bordered)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private var missilePadBinding: Binding<Int> {
+        Binding { settings.missilePad } set: { settings.missilePad = $0 }
+    }
+
+    /// The SDL name a row's key has, "None" when unbound.
+    private func keyName(_ target: KeyTarget) -> String {
+        switch target {
+        case .button(let button): settings.keys[button] ?? "None"
+        case .missile: settings.missileKey == 0 ? "None" : SDLKeyName.name(code: settings.missileKey) ?? String(localized: "Key \(settings.missileKey)")
+        }
+    }
+
+    private func setKey(_ name: String, for target: KeyTarget) {
+        switch target {
+        case .button(let button): settings.keys[button] = name
+        case .missile: settings.missileKey = SDLKeyName.code(of: name) ?? 0
+        }
+    }
+
+    private func keyCell(_ target: KeyTarget) -> some View {
+        let warning = conflict(target)
+        let title = target.title
         return HStack(spacing: Space.xs) {
             Button {
-                listening = listening == button ? nil : button
+                listening = listening == target ? nil : target
             } label: {
-                Text(listening == button ? String(localized: "Press a key…") : KeyTitle.title(settings.keys[button] ?? "None"))
-                    .foregroundStyle(listening == button ? AnyShapeStyle(Palette.accentText) : AnyShapeStyle(.primary))
+                Text(listening == target ? String(localized: "Press a key or click…") : KeyTitle.title(keyName(target)))
+                    .foregroundStyle(listening == target ? AnyShapeStyle(Palette.accentText) : AnyShapeStyle(.primary))
                     .frame(minWidth: 112)
             }
             .buttonStyle(.bordered)
             .contextMenu {
-                Button("Clear Key") { settings.keys[button] = "None" }
-                Button("Restore Default Key") { settings.keys[button] = ControlSettings.defaultKeys[button] }
+                Button("Clear Key") { setKey("None", for: target) }
+                if case .button(let button) = target {
+                    Button("Restore Default Key") { settings.keys[button] = ControlSettings.defaultKeys[button] }
+                }
             }
-            .accessibilityLabel(Text("Key for \(button.title)"))
-            .accessibilityValue(Text(KeyTitle.title(settings.keys[button] ?? "None")))
+            .accessibilityLabel(Text("Key for \(title)"))
+            .accessibilityValue(Text(KeyTitle.title(keyName(target))))
             Image(systemName: "exclamationmark.triangle.fill")
                 .symbolRenderingMode(.multicolor)
                 .opacity(warning == nil ? 0 : 1)
@@ -140,12 +189,19 @@ struct ControlsSettingsView: View {
     }
 
     /// Why a key may surprise the player: another button, or one of the game's shortcuts, uses it too.
-    private func conflict(_ button: SNESButton) -> String? {
-        let others = settings.buttons(sharingKeyOf: button)
-        if !others.isEmpty {
-            return String(localized: "Also used for \(others.map(\.title).formatted(.list(type: .and))).")
+    private func conflict(_ target: KeyTarget) -> String? {
+        var others: [String]
+        switch target {
+        case .button(let button):
+            others = settings.buttons(sharingKeyOf: button).map(\.title)
+            if settings.buttonsSharingMissileKey.contains(button) { others.append(KeyTarget.missile.title) }
+        case .missile:
+            others = settings.buttonsSharingMissileKey.map(\.title)
         }
-        let hotkeys = ControlSettings.hotkeys(using: settings.keys[button] ?? "None", in: config)
+        if !others.isEmpty {
+            return String(localized: "Also used for \(others.formatted(.list(type: .and))).")
+        }
+        let hotkeys = ControlSettings.hotkeys(using: keyName(target), in: config)
         if !hotkeys.isEmpty {
             return String(localized: "Also starts a game shortcut: \(hotkeys.formatted(.list(type: .and))). Change it in config.ini.")
         }
@@ -154,8 +210,16 @@ struct ControlsSettingsView: View {
 
     private func startListening() {
         stopListening()
-        monitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .flagsChanged]) { event in
-            guard let button = listening else { return event }
+        monitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .flagsChanged, .leftMouseDown, .rightMouseDown, .otherMouseDown]) { event in
+            guard let target = listening else { return event }
+            // The game reads mouse buttons as keys too (Mouse1 is a left click).
+            if [.leftMouseDown, .rightMouseDown, .otherMouseDown].contains(event.type) {
+                if let name = SDLKeyName.name(macMouseButton: event.buttonNumber) {
+                    setKey(name, for: target)
+                    listening = nil
+                }
+                return nil
+            }
             if event.type == .keyDown, event.keyCode == 53 {  // Escape cancels, as in any Mac field.
                 listening = nil
                 return nil
@@ -165,7 +229,7 @@ struct ControlsSettingsView: View {
                 guard SDLKeyName.modifierKeyCodes.contains(event.keyCode), Self.isDown(event) else { return nil }
             }
             if let name = SDLKeyName.name(macKeyCode: event.keyCode) {
-                settings.keys[button] = name
+                setKey(name, for: target)
                 listening = nil
             }
             return nil
@@ -220,6 +284,19 @@ struct ControlsSettingsView: View {
         } catch {
             saveError = String(localized: "Unable to save the controls: \(error.localizedDescription)")
             model.log.post(.error, "Unable to save the controls: \(error.localizedDescription)", source: "Settings")
+        }
+    }
+}
+
+/// A row of the Keyboard column: an SNES button, or the game's Fire missile action.
+enum KeyTarget: Hashable {
+    case button(SNESButton)
+    case missile
+
+    var title: String {
+        switch self {
+        case .button(let button): button.title
+        case .missile: String(localized: "Fire Missile")
         }
     }
 }
@@ -317,6 +394,11 @@ enum KeyTitle {
         case "right alt": String(localized: "Right Option")
         case "left gui": String(localized: "Left Command")
         case "right gui": String(localized: "Right Command")
+        case "mouse1": String(localized: "Left Click")
+        case "mouse2": String(localized: "Middle Click")
+        case "mouse3": String(localized: "Right Click")
+        case "mouse4": String(localized: "Mouse Button 4")
+        case "mouse5": String(localized: "Mouse Button 5")
         default: name.hasPrefix("Keypad") ? name.replacingOccurrences(of: "Keypad", with: String(localized: "Keypad")) : name
         }
     }

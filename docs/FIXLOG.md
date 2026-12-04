@@ -1,5 +1,16 @@
 # Fix log
 
+## 2026-12-04 Two weapons on the same right-stick direction
+
+Symptom: with SuperMetroidRecomp 0.4.16's Custom right-stick positions, the Mods page let two
+weapons take the same direction.
+Cause: the manifest's new `distinct_options` key, which the game enforces, wasn't read.
+Fix: `ModFeature.distinctOptions` is parsed, and `ModState.setValue` swaps: the weapon that held the
+direction takes the old one, and the page says so. Checked in `GameActionTests` and the self-test
+on the game's real manifest.
+Rule: after a game update, diff every manifest key against what `parseManifest` reads; a new key
+the launcher ignores is a rule the player can break.
+
 ## 2026-11-22 LCD Grid filter shows no grid in game
 
 Symptom: picking LCD Grid in Settings › Display changed nothing visible, though config.ini held

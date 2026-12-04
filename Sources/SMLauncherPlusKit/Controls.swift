@@ -19,6 +19,11 @@ public struct ControlSettings: Equatable, Sendable {
     public var keys: [SNESButton: String]
     /// SDL controller button names ("A", "Lb", "DpadUp"), kept as written.
     public var buttons: [SNESButton: String]
+    /// Fire missile (0.4.16): config.ini's [Controller] Action1Key, an SDL scancode or 513-517 for a
+    /// mouse button (`SDLKeyName.code(of:)`); 0 leaves it unbound, the game's default.
+    public var missileKey = 0
+    /// And Action1Pad, in recomp-ui's controller encoding (`PadBinding`); 0 leaves it unbound.
+    public var missilePad = 0
 
     public init() {
         keys = Self.defaultKeys
@@ -39,6 +44,9 @@ public struct ControlSettings: Equatable, Sendable {
     static let keySection = "player1"
     static let padSection = "GamepadMap"
     static let padKey = "Controls"
+    static let actionSection = "Controller"
+    static let missileKeyName = "Action1Key"
+    static let missilePadName = "Action1Pad"
 
     public init(config: IniFile, keybinds: IniFile) {
         self.init()
@@ -48,6 +56,13 @@ public struct ControlSettings: Equatable, Sendable {
         // The game reads the line in order and leaves the buttons it doesn't name as they were.
         for (button, value) in zip(SNESButton.allCases, Self.split(config.value(Self.padKey, in: Self.padSection))) {
             buttons[button] = value
+        }
+        // The game's own checks: a value it refuses leaves the action unbound.
+        if let key = config.value(Self.missileKeyName, in: Self.actionSection).flatMap(Int.init), (0...517).contains(key), key != 512 {
+            missileKey = key
+        }
+        if let pad = config.value(Self.missilePadName, in: Self.actionSection).flatMap(Int.init), pad > 0, PadBinding.isValid(pad) {
+            missilePad = pad
         }
     }
 
@@ -69,6 +84,14 @@ public struct ControlSettings: Equatable, Sendable {
             let line = SNESButton.allCases.map { buttons[$0] ?? Self.defaultButtons[$0]! }.joined(separator: ", ")
             config.set(Self.padKey, to: line, in: Self.padSection)
         }
+        if missileKey != before.missileKey { config.set(Self.missileKeyName, to: String(missileKey), in: Self.actionSection) }
+        if missilePad != before.missilePad { config.set(Self.missilePadName, to: String(missilePad), in: Self.actionSection) }
+    }
+
+    /// The SNES buttons whose key Fire missile also uses.
+    public var buttonsSharingMissileKey: [SNESButton] {
+        guard let name = SDLKeyName.name(code: missileKey) else { return [] }
+        return SNESButton.display.filter { keys[$0]?.caseInsensitiveCompare(name) == .orderedSame }
     }
 
     // MARK: Conflicts

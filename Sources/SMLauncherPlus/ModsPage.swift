@@ -1,3 +1,4 @@
+import AppTestKit
 import SMLauncherPlusKit
 import SwiftData
 import SwiftUI
@@ -40,6 +41,7 @@ final class ModsModel {
     var error: String?
 
     init(game: URL) {
+        self.game = game
         root = ModCatalog.root(game: game)
         reload()
     }
@@ -48,6 +50,7 @@ final class ModsModel {
     func reload() {
         packages = ModCatalog.packages(in: root)
         state = ModState.read(from: root)
+        diagnostics = GameplayDiagnostics.isOn(game: game)
     }
 
     /// S-022: what each chosen file was found to be, by resource and path. Filled by `checkResource`.
@@ -123,8 +126,29 @@ final class ModsModel {
 
     func setValue(_ value: String, of option: ModOption, in feature: ModFeature, log: (String) -> Void) {
         var next = state
-        next.setValue(value, of: option, in: feature)
-        if save(next) { log("\(feature.key) \(option.id) = \(value)") }
+        let swapped = next.setValue(value, of: option, in: feature)
+        guard save(next) else { return }
+        log("\(feature.key) \(option.id) = \(value)\(swapped.isEmpty ? "" : ", swapped: \(swapped.map(\.id).joined(separator: ", "))")")
+        // Two options that must differ traded values: say where the other one went.
+        notice = swapped.isEmpty ? nil : swapped.map { other in
+            String(localized: "\(other.label) moved to \(other.label(of: state.value(of: other, in: feature))) so each one keeps its own direction.")
+        }.joined(separator: " ")
+        if let notice { AccessibilityNotification.Announcement(notice).post() }
+    }
+
+    /// Gameplay Diagnostics (0.4.16 and later), in sm-video.ini next to the mods.
+    var diagnostics = true
+    let game: URL
+
+    func setDiagnostics(_ on: Bool, log: (String) -> Void) {
+        do {
+            try GameplayDiagnostics.set(on, game: game)
+            diagnostics = on
+            error = nil
+            log("Gameplay Diagnostics \(on ? "on" : "off")")
+        } catch {
+            self.error = String(localized: "Unable to save your choice: \(error.localizedDescription)")
+        }
     }
 
     private func save(_ next: ModState) -> Bool {
@@ -236,6 +260,14 @@ private struct ModList: View {
 
     static let snesmod = UTType(filenameExtension: "snesmod", conformingTo: .zip) ?? .zip
 
+    /// The game's own Diagnostics switch, for a version that reads it and a search that finds it.
+    private var showsDiagnostics: Bool {
+        // The seeded snapshot profile is older; it shows the switch so the page can be checked.
+        guard GameplayDiagnostics.isSupported(gameVersion: profile.gameVersion) || TestRun.isSeeded() else { return false }
+        return search.isEmpty || [String(localized: "Diagnostics"), String(localized: "Gameplay Diagnostics"), "replay"]
+            .contains { $0.localizedCaseInsensitiveContains(search) }
+    }
+
     init(profile: Profile) {
         self.profile = profile
         _mods = State(initialValue: ModsModel(game: profile.gameFolder))
@@ -290,6 +322,21 @@ private struct ModList: View {
                     }
                 }
             }
+            if showsDiagnostics {
+                Section("Diagnostics") {
+                    Toggle(isOn: Binding(get: { mods.diagnostics }, set: { on in
+                        mods.setDiagnostics(on) { model.log.post(.info, $0, source: "Mods") }
+                    })) {
+                        VStack(alignment: .leading, spacing: Space.xs) {
+                            Text("Gameplay Diagnostics")
+                            Text("Records your inputs and replay checkpoints in the profile's logs, so a problem can be reproduced. Report a Problem adds them to the report. Nothing is sent anywhere.")
+                                .font(.callout)
+                                .foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                }
+            }
         }
         .formStyle(.grouped)
         .disabled(model.isPlaying)
@@ -328,7 +375,7 @@ private struct ModList: View {
             Text("Its features are turned off and its files deleted. Your saves are kept. You can install it again from its .snesmod file.")
         }
         .overlay {
-            if !search.isEmpty, mods.groups(matching: search).isEmpty {
+            if !search.isEmpty, mods.groups(matching: search).isEmpty, !showsDiagnostics {
                 ContentUnavailableView.search(text: search)
             }
         }
