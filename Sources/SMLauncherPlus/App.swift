@@ -127,6 +127,21 @@ final class AppModel {
     var checksForUpdates = Updater.shared.automaticallyChecks {
         didSet { Updater.shared.automaticallyChecks = checksForUpdates }
     }
+    /// S-050: the game's art from the player's media folder, found at launch and when a ROM is chosen.
+    var gameArt = GameArt()
+    var showsArt = Store.isOverridden || UserDefaults.standard.object(forKey: AppModel.showsArtKey) as? Bool ?? true {
+        didSet {
+            if !Store.isOverridden { UserDefaults.standard.set(showsArt, forKey: AppModel.showsArtKey) }
+            refreshArt()
+        }
+    }
+    /// A folder the player chose for art, instead of the usual ones.
+    var artFolder: URL? = Store.isOverridden ? nil : UserDefaults.standard.string(forKey: AppModel.artFolderKey).map { URL(fileURLWithPath: $0, isDirectory: true) } {
+        didSet {
+            if !Store.isOverridden { UserDefaults.standard.set(artFolder?.path, forKey: AppModel.artFolderKey) }
+            refreshArt()
+        }
+    }
 
     let container: ModelContainer
     var context: ModelContext { container.mainContext }
@@ -235,6 +250,7 @@ final class AppModel {
             context.insert(RomSource(rom: found))
             try? context.save()
             welcome = .ready
+            refreshArt()
         case .failure(let problem):
             log.post(.warning, "ROM refused: \(url.path): \(problem)", source: "ROM")
             welcome = .failed(problem, url.lastPathComponent)
@@ -277,6 +293,7 @@ final class AppModel {
         // A temporary ROM copy left by a crash or a forced quit.
         GameLaunch.removeLeftoverROMs(in: DataFolder.runROM)
         ModFiles.restoreLeftovers(in: DataFolder.runROM)
+        refreshArt()
         if DataFolder.isMissing { log.post(.warning, "The data folder's disk isn't connected: \(DataFolder.url.path)", source: "Data") }
         // Profiles from an earlier launcher, or a filter that changed in this one.
         for profile in (try? context.fetch(FetchDescriptor<Profile>())) ?? [] { installFilters(in: profile.gameFolder) }

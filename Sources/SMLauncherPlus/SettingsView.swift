@@ -90,6 +90,7 @@ struct GeneralSettings: View {
                 }
             }
         }
+        GameArtSection()
         DataFolderSection()
         AboutSection()
     }

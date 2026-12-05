@@ -334,6 +334,25 @@ Acceptance:
 - [live] Samus uses the redesigned sprites in every suit; turning the pack off restores the original.
 Status: todo
 
+## M6 My game art (0.5.0)
+
+### S-050 My game art, read where it is
+As the player, the launcher shows the box art, logo, fan art and manual I already have for Super Metroid,
+from my emulation front-end's media folder, without copying it. Ported from Metroid Advance Launcher Plus (S-043).
+Screens: play, settings-general
+Depends: S-001
+Acceptance:
+- [unit] `GameArt` finds the game's files in a media folder by the ROM's file name, its name inside the zip,
+  then its release names: `<root>/<fanart|screenshots|logos|2dboxes|covers|manuals|…>/<name>.<png|jpg|heic|pdf>`.
+- [unit] It looks in `~/Emulation/Media/snes`, `~/ES-DE/downloaded_media/snes` and RetroArch's
+  `thumbnails/Nintendo - Super Nintendo Entertainment System`; Settings › General can choose another folder or turn art off.
+- [snap] With art, the Play page shows the fan art as a backdrop, the logo instead of the title, the box art as
+  the Play icon in the sidebar, and Manual opens the PDF; without art it looks as before. Snapshots use our own
+  placeholder images.
+- [self] The placeholder art is found, nothing is copied into the data folder, and Show my game art off hides it.
+- [manual] No art file is copied into the data folder, the app, the repo or a report.
+Status: done (2026-12-05; unit tests, self-test finds the placeholder art, copies nothing, turns off; snapshots light and dark, grid and layout checks pass)
+
 ## Later
 - High-resolution sprites (needs the custom renderer to draw above native resolution).
 - Windows and Linux launcher (C# Avalonia).

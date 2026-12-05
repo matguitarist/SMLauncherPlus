@@ -14,7 +14,17 @@ struct ContentView: View {
         NavigationSplitView {
             List(selection: $model.sidebar) {
                 ForEach(SidebarItem.allCases) { item in
-                    Label(item.title, systemImage: item.symbol).tag(item)
+                    Label {
+                        Text(item.title)
+                    } icon: {
+                        if item == .play, let box = model.gameArt.box {
+                            ArtImage(url: box, maxPixels: 64)
+                                .clipShape(.rect(cornerRadius: 3))  // grid: ok a 16 pt sidebar icon's own rounding
+                        } else {
+                            Image(systemName: item.symbol)
+                        }
+                    }
+                    .tag(item)
                 }
             }
             .navigationSplitViewColumnWidth(min: 180, ideal: 200)
@@ -84,6 +94,9 @@ struct PlayPage: View {
                 WelcomePage()
             }
         }
+        .background {
+            if let backdrop = model.gameArt.backdrop { ArtBackdrop(url: backdrop) }
+        }
         .navigationTitle("Play")
     }
 }
@@ -97,9 +110,21 @@ struct ProfileSummary: View {
         @Bindable var model = model
         VStack(spacing: Space.xxl) {
             VStack(spacing: Space.sm) {
-                Text(profile.name)
-                    .font(.largeTitle.bold())
-                    .accessibilityAddTraits(.isHeader)
+                if let logo = model.gameArt.logo {
+                    ArtImage(url: logo, maxPixels: 900)
+                        .frame(maxWidth: 360, maxHeight: 120)
+                        .shadow(color: .black.opacity(0.35), radius: 8, y: 2)
+                        .accessibilityLabel("Super Metroid")
+                    if profile.name != "Super Metroid" {
+                        Text(profile.name)
+                            .font(.title2.bold())
+                            .accessibilityAddTraits(.isHeader)
+                    }
+                } else {
+                    Text(profile.name)
+                        .font(.largeTitle.bold())
+                        .accessibilityAddTraits(.isHeader)
+                }
                 Text("SuperMetroidRecomp \(profile.gameVersion)")
                     .foregroundStyle(.secondary)
             }
@@ -122,8 +147,14 @@ struct ProfileSummary: View {
                         Button("Choose…") { model.forceWelcome = true; model.showChooser = true }
                     }
                 }
-                Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([profile.gameFolder]) }
-                    .buttonStyle(.borderless)
+                HStack(spacing: Space.lg) {
+                    Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([profile.gameFolder]) }
+                    if let manual = model.gameArt.manual {
+                        Button("Manual") { NSWorkspace.shared.open(manual) }
+                            .help("Open the game's manual from your media folder")
+                    }
+                }
+                .buttonStyle(.borderless)
             }
         }
         .padding(Space.section)
@@ -285,6 +316,8 @@ enum SeedData {
             seedMods(in: profile.gameFolder)
             seedShaders(in: profile.gameFolder)
         }
+        addPlaceholderArt()
+        model.refreshArt()
         let log = model.log
         log.post(.info, "Checked the ROM: Super Metroid (Japan, USA)", source: "ROM")
         log.post(.info, "Found SuperMetroidRecomp v0.4.6", source: "Updates")
@@ -319,6 +352,43 @@ enum SeedData {
             """, page: nil),
             .init(version: "0.4.6", published: Date(timeIntervalSince1970: 1_795_100_000), body: "Already installed.", page: nil),
         ], checkedAt: .now)
+    }
+
+    /// Our own stand-ins for the player's media (S-050), in the test data folder, with a one-page PDF
+    /// for the manual. Snapshots and the self-test never show the owner's art.
+    static func addPlaceholderArt() {
+        let root = DataFolder.url.appending(path: "SeedArt/snes", directoryHint: .isDirectory)
+        let name = GameArt.releaseNames[0]
+        let hue = (NSColor(red: 0.30, green: 0.08, blue: 0.40, alpha: 1), NSColor(red: 0.05, green: 0.30, blue: 0.35, alpha: 1))
+        writePNG(size: NSSize(width: 1600, height: 900), to: root.appending(path: "fanart/\(name).png")) { rect in
+            NSGradient(starting: hue.0, ending: hue.1)?.draw(in: rect, angle: 30)
+            NSColor.white.withAlphaComponent(0.12).setFill()
+            for i in 0..<14 { NSBezierPath(ovalIn: NSRect(x: CGFloat(i * 120), y: CGFloat((i * 197) % 700), width: 90, height: 90)).fill() }  // grid: ok drawing placeholder art, not layout
+        }
+        writePNG(size: NSSize(width: 900, height: 260), to: root.appending(path: "logos/\(name).png")) { rect in
+            let text = NSAttributedString(string: "SUPER GAME", attributes: [
+                .font: NSFont.systemFont(ofSize: 120, weight: .black), .foregroundColor: NSColor.white])
+            let size = text.size()
+            text.draw(at: NSPoint(x: (rect.width - size.width) / 2, y: (rect.height - size.height) / 2))
+        }
+        writePNG(size: NSSize(width: 300, height: 300), to: root.appending(path: "2dboxes/\(name).png")) { rect in
+            NSGradient(starting: hue.1, ending: hue.0)?.draw(in: NSBezierPath(roundedRect: rect.insetBy(dx: 20, dy: 20), xRadius: 30, yRadius: 30), angle: 90)
+        }
+        let manual = root.appending(path: "manuals/\(name).pdf")
+        if !FileManager.default.fileExists(atPath: manual.path) {
+            try? FileManager.default.createDirectory(at: manual.deletingLastPathComponent(), withIntermediateDirectories: true)
+            let page = NSTextView(frame: NSRect(x: 0, y: 0, width: 400, height: 300))
+            page.string = "Placeholder manual"
+            try? page.dataWithPDF(inside: page.bounds).write(to: manual)
+        }
+    }
+
+    private static func writePNG(size: NSSize, to url: URL, draw: @escaping (NSRect) -> Void) {
+        guard !FileManager.default.fileExists(atPath: url.path) else { return }
+        let image = NSImage(size: size, flipped: false) { rect in draw(rect); return true }
+        guard let tiff = image.tiffRepresentation, let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) else { return }
+        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? png.write(to: url)
     }
 
     /// A short made-up game log in the game's own style, for the log sheet snapshot.

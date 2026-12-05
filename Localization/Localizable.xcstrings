@@ -361,6 +361,16 @@
         }
       }
     },
+    "Automatic": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatique"
+          }
+        }
+      }
+    },
     "Automatic Updates": {
       "localizations": {
         "fr": {
@@ -437,6 +447,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bouton du bas"
+          }
+        }
+      }
+    },
+    "Box art, logo, fan art and manual from your emulation front-end's media folder for Super Nintendo, such as ~/Emulation/Media/snes or ES-DE's. They're read where they are, never copied.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jaquette, logo, fond d’écran et manuel du dossier de médias Super Nintendo de votre interface d’émulation, comme ~/Emulation/Media/snes ou celui d’ES-DE. Ils sont lus là où ils sont, jamais copiés."
           }
         }
       }
@@ -1101,6 +1121,16 @@
         }
       }
     },
+    "Folder": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dossier"
+          }
+        }
+      }
+    },
     "Forget this file": {
       "localizations": {
         "fr": {
@@ -1127,6 +1157,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Supprimer vers la droite"
+          }
+        }
+      }
+    },
+    "Found automatically": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trouvé automatiquement"
           }
         }
       }
@@ -1187,6 +1227,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Jeu"
+          }
+        }
+      }
+    },
+    "Game Art": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Images du jeu"
           }
         }
       }
@@ -1781,6 +1831,16 @@
         }
       }
     },
+    "Manual": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manuel"
+          }
+        }
+      }
+    },
     "Medium": {
       "localizations": {
         "fr": {
@@ -2047,6 +2107,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Seuls les fichiers .snesmod peuvent être installés ici."
+          }
+        }
+      }
+    },
+    "Open the game's manual from your media folder": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir le manuel du jeu depuis votre dossier de médias"
           }
         }
       }
@@ -2927,6 +2997,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Voir une plus grande partie de chaque salle dans une fenêtre large"
+          }
+        }
+      }
+    },
+    "Show my game art": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher les images de mon jeu"
           }
         }
       }

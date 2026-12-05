@@ -185,7 +185,26 @@ extension SelfTest {
             await checkDataFolderMove(model: model)
             await checkModInstall(model: model)
             await checkModResources()
+            await checkGameArt(model: model)
         }
+    }
+
+    /// S-050: the art is found in the media folder and read in place, and Show my game art turns it off.
+    private static func checkGameArt(model: AppModel) async {
+        SeedData.addPlaceholderArt()
+        let before = Self.dataFiles()
+        model.gameArt = GameArt()
+        model.refreshArt()
+        for _ in 0..<50 where model.gameArt.isEmpty { try? await Task.sleep(for: .milliseconds(100)) }
+        let art = model.gameArt
+        check("the backdrop, logo, box art and manual are found",
+              art.backdrop != nil && art.logo != nil && art.box != nil && art.manual != nil, "\(art)")
+        check("the art is read where it is, nothing is copied", Self.dataFiles() == before)
+        check("the art is looked for only in the test folder", model.artRoots.allSatisfy { $0.path.hasPrefix(DataFolder.url.path) })
+        model.showsArt = false
+        check("Show my game art off hides it", model.gameArt.isEmpty)
+        model.showsArt = true
+        for _ in 0..<50 where model.gameArt.isEmpty { try? await Task.sleep(for: .milliseconds(100)) }
     }
 
     /// S-004: Play starts the game straight to the title screen, then Stop records the time and removes the ROM copy.
