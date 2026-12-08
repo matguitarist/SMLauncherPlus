@@ -223,7 +223,7 @@ extension AppModel {
     private func update(_ profile: Profile, to release: GameRelease, from zip: URL, romSHA256: String) async throws {
         guard !isPlaying else { throw CancellationError() }
         // S-033: a backup of the saves first; no backup, no update.
-        if ProfileFiles.hasSaves(game: profile.gameFolder),
+        if ProfileFiles(.superMetroid).hasSaves(game: profile.gameFolder),
            await backUpSaves(profile, label: String(localized: "before update to \(release.version)")) == nil {
             throw UpdateFailure.backup(backupError ?? "")
         }

@@ -118,7 +118,7 @@ extension SelfTest {
                           && FileManager.default.isExecutableFile(atPath: profile.executable.path),
                           model.install?.failure ?? profile.gameVersion)
                     check("the build from before the update is kept for Roll Back", model.previousVersion(of: profile) == latest)
-                    check("Update backs up the saves first", SaveBackup.list(in: DataFolder.backups(for: profile.uuid))
+                    check("Update backs up the saves first", SaveBackup(.superMetroid).list(in: DataFolder.backups(for: profile.uuid))
                         .contains { $0.name.hasSuffix("(\(String(localized: "before update to \(latest)")))") })
                     try? FileManager.default.removeItem(at: ProfileUpdate.previousFolder(of: profile.folder))
                     await Self.checkRetroArchFilters(model: model, profile: profile)
@@ -670,7 +670,7 @@ extension SelfTest {
         let profile = Profile(name: "Backed", gameVersion: "0.4.11")
         model.context.insert(profile)
         try? model.context.save()
-        let saves = SaveBackup.saves(game: profile.gameFolder)
+        let saves = SaveLayout.superMetroid.saves(game: profile.gameFolder)
         try? fm.createDirectory(at: saves, withIntermediateDirectories: true)
         let backups = DataFolder.backups(for: profile.uuid)
         let none = await model.backUpSaves(profile)
@@ -683,8 +683,8 @@ extension SelfTest {
         if let zip { await model.restoreSaves(profile, from: zip) }
         check("Restore puts the backup back", (try? String(contentsOf: saves.appending(path: "save.srm"), encoding: .utf8)) == "samus",
               model.backupError ?? "")
-        check("Restore backs up the saves it replaces", SaveBackup.list(in: backups).count == 2
-              && SaveBackup.list(in: backups).contains { $0.name.hasSuffix("(\(String(localized: "before restore")))") })
+        check("Restore backs up the saves it replaces", SaveBackup(.superMetroid).list(in: backups).count == 2
+              && SaveBackup(.superMetroid).list(in: backups).contains { $0.name.hasSuffix("(\(String(localized: "before restore")))") })
         model.delete(profile, keepSaves: false)
         check("deleting a profile deletes its backups", !fm.fileExists(atPath: backups.path))
         model.backupMessage = nil

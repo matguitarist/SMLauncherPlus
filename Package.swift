@@ -18,13 +18,16 @@ let package = Package(
         .package(url: "https://github.com/matguitarist/FileKit", from: "0.2.0"),
         // The self-test's lines and exit code, the snapshots and the /tmp guard, shared by my Mac apps.
         .package(url: "https://github.com/matguitarist/AppTestKit", from: "0.2.0"),
+        // Profile names and files, save backups, shared by my game launchers.
+        .package(url: "https://github.com/matguitarist/LauncherKit", from: "0.1.1"),
     ],
     targets: [
         // Rules and data logic with no SwiftUI, so tests run without the app.
         .target(name: "SMLauncherPlusKit", dependencies: [.product(name: "LogKit", package: "LogKit"),
                                                          .product(name: "ProcessKit", package: "ProcessKit"),
                                                          .product(name: "ArchiveKit", package: "ArchiveKit"),
-                                                         .product(name: "DownloadKit", package: "DownloadKit")]),
+                                                         .product(name: "DownloadKit", package: "DownloadKit"),
+                                                         .product(name: "LauncherKit", package: "LauncherKit")]),
         .executableTarget(
             name: "SMLauncherPlus",
             dependencies: ["SMLauncherPlusKit", .product(name: "Sparkle", package: "Sparkle"),

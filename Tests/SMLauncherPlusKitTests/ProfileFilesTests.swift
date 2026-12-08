@@ -22,11 +22,11 @@ import Testing
             try Data(path.utf8).write(to: profile.appending(path: path))
         }
         let copy = folder.appending(path: "B", directoryHint: .isDirectory)
-        try ProfileFiles.duplicate(profile, to: copy)
+        try ProfileFiles(.superMetroid).duplicate(profile, to: copy)
         let files = Set(FileManager.default.subpaths(atPath: copy.path) ?? [])
         #expect(files.isSuperset(of: ["game/SuperMetroidSNESRecomp", "game/saves/save.srm", "game/config.ini", "profile.json"]))
         #expect(!files.contains { $0.hasPrefix("previous") || $0.hasPrefix("update.partial") })
-        #expect(throws: (any Error).self) { try ProfileFiles.duplicate(profile, to: copy) }
+        #expect(throws: (any Error).self) { try ProfileFiles(.superMetroid).duplicate(profile, to: copy) }
     }
 
     @Test func keptSavesTakeTheSettingsAlong() throws {
@@ -37,11 +37,11 @@ import Testing
             try FileManager.default.createDirectory(at: game.appending(path: path).deletingLastPathComponent(), withIntermediateDirectories: true)
             try Data(path.utf8).write(to: game.appending(path: path))
         }
-        #expect(ProfileFiles.hasSaves(game: game))
+        #expect(ProfileFiles(.superMetroid).hasSaves(game: game))
         let kept = folder.appending(path: "Kept Saves/Run – 2026-11-22 14-05", directoryHint: .isDirectory)
-        try ProfileFiles.keepSaves(game: game, in: kept)
+        try ProfileFiles(.superMetroid).keepSaves(game: game, in: kept)
         let files = Set(FileManager.default.subpaths(atPath: kept.path) ?? [])
         #expect(files.isSuperset(of: ["saves/save.srm", "config.ini", "keybinds.ini", "mods/preloaded/state.toml"]))
-        #expect(!ProfileFiles.hasSaves(game: game))
+        #expect(!ProfileFiles(.superMetroid).hasSaves(game: game))
     }
 }

@@ -114,18 +114,18 @@ enum Snapshot {
             }
             // S-033: the Saves sheet with a backup and an automatic one before an update.
             if run.wants("saves"), let profile = model.currentProfile {
-                let saves = SaveBackup.saves(game: profile.gameFolder)
+                let saves = SaveLayout.superMetroid.saves(game: profile.gameFolder)
                 try? FileManager.default.createDirectory(at: saves, withIntermediateDirectories: true)
                 try? Data(repeating: 1, count: 8192).write(to: saves.appending(path: "save.srm"))
                 let folder = DataFolder.backups(for: profile.uuid)
-                if SaveBackup.list(in: folder).isEmpty {
+                if SaveBackup(.superMetroid).list(in: folder).isEmpty {
                     let date = Date.now.addingTimeInterval(-86400)
-                    _ = try? await SaveBackup.backup(saves: saves, into: folder, profileName: profile.name, label: String(localized: "before update to \("0.4.11")"), date: date)
-                    _ = try? await SaveBackup.backup(saves: saves, into: folder, profileName: profile.name)
+                    _ = try? await SaveBackup(.superMetroid).backup(saves: saves, into: folder, profileName: profile.name, label: String(localized: "before update to \("0.4.11")"), date: date)
+                    _ = try? await SaveBackup(.superMetroid).backup(saves: saves, into: folder, profileName: profile.name)
                 }
                 model.sidebar = .play
                 model.backupsFor = profile
-                model.backupMessage = String(localized: "Backed up as \(SaveBackup.list(in: folder).first?.name ?? "").")
+                model.backupMessage = String(localized: "Backed up as \(SaveBackup(.superMetroid).list(in: folder).first?.name ?? "").")
                 await run.forEachAppearance { look in
                     await run.pause(.seconds(1.2))
                     await run.capture("saves", look, window: sheet())
