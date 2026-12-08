@@ -1,3 +1,4 @@
+import AppShellUpdates
 import FileKit
 import Foundation
 import SwiftData

@@ -1,4 +1,5 @@
 import AppKit
+import AppShellUpdates
 import LogKitUI
 import SMLauncherPlusKit
 import SwiftUI

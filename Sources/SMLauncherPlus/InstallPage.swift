@@ -1,3 +1,4 @@
+import AppShellUpdates
 import SwiftUI
 
 /// Install progress (S-002, S-003): download, check, set up, with Cancel and Try Again.

@@ -1,3 +1,4 @@
+import AppShellUpdates
 import SMLauncherPlusKit
 import SwiftData
 import SwiftUI

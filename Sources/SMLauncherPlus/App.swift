@@ -1,4 +1,5 @@
 import AppKit
+import AppShellUpdates
 import AppTestKit
 import FileKit
 import LogKit
@@ -81,7 +82,7 @@ struct SMLauncherPlusApp: App {
             }
             PageCommands(pages: SidebarItem.allCases, title: \.title) { model.sidebar = $0 }
             StandardCommands(app: "SM Launcher Plus", repository: "matguitarist/SMLauncherPlus",
-                             updates: AppUpdates(isAvailable: Updater.shared.isAvailable) { Updater.shared.checkForUpdates() },
+                             updates: AppUpdates(isAvailable: AppUpdater.shared.isAvailable) { AppUpdater.shared.checkForUpdates() },
                              about: { AboutCredits.show(gameVersion: model.currentProfile?.gameVersion) },
                              log: .page { model.sidebar = .log },
                              logShortcut: KeyboardShortcut("l", modifiers: [.command, .option])) {
@@ -105,7 +106,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Started from a terminal, the process is not a foreground app yet.
         NSApp.setActivationPolicy(.regular)
         NSApp.activate()
-        _ = Updater.shared
+        _ = AppUpdater.shared
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
@@ -124,8 +125,8 @@ final class AppModel {
     var language = AppLanguage.current {
         didSet { language.apply() }
     }
-    var checksForUpdates = Updater.shared.automaticallyChecks {
-        didSet { Updater.shared.automaticallyChecks = checksForUpdates }
+    var checksForUpdates = AppUpdater.shared.automaticallyChecks {
+        didSet { AppUpdater.shared.automaticallyChecks = checksForUpdates }
     }
     /// S-050: the game's art from the player's media folder, found at launch and when a ROM is chosen.
     var gameArt = GameArt()
