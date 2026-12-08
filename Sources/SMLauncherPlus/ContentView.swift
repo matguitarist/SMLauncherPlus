@@ -167,7 +167,7 @@ struct ProfileSummary: View {
             Text("Unsaved progress since your last save station is lost.")
         }
         .sheet(item: $model.logSheet) { item in
-            LogSheet(item: item)
+            GameLogSheet(log: item.log, profileName: item.profileName, parser: GameReport.parser)
         }
         .onChange(of: model.lastGameFailure) { _, failure in
             if failure != nil { AccessibilityNotification.Announcement(String(localized: "The game stopped unexpectedly")).post() }
