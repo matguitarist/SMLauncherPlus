@@ -6,21 +6,21 @@ let package = Package(
     platforms: [.macOS(.v26)],
     dependencies: [
         // Sparkle updates, the language picker and window behavior, shared by my Mac apps. Brings Sparkle.
-        .package(url: "https://github.com/matguitarist/AppShellKit", from: "0.2.0"),
+        .package(url: "https://github.com/matguitarist/AppShellKit", from: "0.3.0"),
         // The Log page's viewer, shared by my Mac apps.
-        .package(url: "https://github.com/matguitarist/LogKit", from: "0.6.0"),
+        .package(url: "https://github.com/matguitarist/LogKit", from: "0.7.0"),
         // Runs zip, the game's --help and the tests' tools, with output read safely, shared by my Mac apps.
-        .package(url: "https://github.com/matguitarist/ProcessKit", from: "0.2.1"),
+        .package(url: "https://github.com/matguitarist/ProcessKit", from: "0.3.0"),
         // Save backups, the release zip, and ROMs and mod files read out of a .zip or .7z, shared by my Mac apps.
-        .package(url: "https://github.com/matguitarist/ArchiveKit", from: "0.2.0"),
+        .package(url: "https://github.com/matguitarist/ArchiveKit", from: "0.3.0"),
         // The game's releases, its zip and the RetroArch filters, checked against their SHA-256, shared by my apps.
-        .package(url: "https://github.com/matguitarist/DownloadKit", from: "0.2.0"),
+        .package(url: "https://github.com/matguitarist/DownloadKit", from: "0.3.0"),
         // Moving the data folder to another disk without losing a file, shared by my Mac apps.
-        .package(url: "https://github.com/matguitarist/FileKit", from: "0.2.0"),
+        .package(url: "https://github.com/matguitarist/FileKit", from: "0.3.0"),
         // The self-test's lines and exit code, the snapshots and the /tmp guard, shared by my Mac apps.
-        .package(url: "https://github.com/matguitarist/AppTestKit", from: "0.2.0"),
+        .package(url: "https://github.com/matguitarist/AppTestKit", from: "0.3.0"),
         // Profile names and files, save backups, shared by my game launchers.
-        .package(url: "https://github.com/matguitarist/LauncherKit", from: "0.3.0"),
+        .package(url: "https://github.com/matguitarist/LauncherKit", from: "0.4.0"),
     ],
     targets: [
         // Rules and data logic with no SwiftUI, so tests run without the app.
@@ -32,7 +32,7 @@ let package = Package(
         .executableTarget(
             name: "SMLauncherPlus",
             dependencies: ["SMLauncherPlusKit", .product(name: "AppShellUpdates", package: "AppShellKit"),
-                           .product(name: "LauncherKitUI", package: "LauncherKit"),
+                           .product(name: "LauncherKit", package: "LauncherKit"), .product(name: "LauncherKitUI", package: "LauncherKit"),
                            .product(name: "LogKitUI", package: "LogKit"), .product(name: "ProcessKit", package: "ProcessKit"),
                            .product(name: "ArchiveKit", package: "ArchiveKit"), .product(name: "DownloadKit", package: "DownloadKit"),
                            .product(name: "FileKit", package: "FileKit"), .product(name: "AppTestKit", package: "AppTestKit")],
@@ -44,6 +44,7 @@ let package = Package(
             linkerSettings: [.unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks"])]
         ),
         .testTarget(name: "SMLauncherPlusKitTests", dependencies: ["SMLauncherPlusKit", .product(name: "ProcessKit", package: "ProcessKit"),
-                                                                .product(name: "DownloadKit", package: "DownloadKit")]),
+                                                                .product(name: "DownloadKit", package: "DownloadKit"),
+                                                                .product(name: "LauncherKit", package: "LauncherKit")]),
     ]
 )

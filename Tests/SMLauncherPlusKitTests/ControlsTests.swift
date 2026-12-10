@@ -1,4 +1,5 @@
 import Foundation
+import LauncherKit
 import Testing
 @testable import SMLauncherPlusKit
 

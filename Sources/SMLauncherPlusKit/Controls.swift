@@ -1,4 +1,5 @@
 import Foundation
+import LauncherKit
 
 /// A button of the SNES pad. The cases are in the order of the game's [GamepadMap] Controls line;
 /// the raw values are keybinds.ini's keys.
@@ -162,24 +163,5 @@ public struct ControlSettings: Equatable, Sendable {
         if keybinds.text != oldKeybinds || keybindsMissing {
             try keybinds.text.write(to: Self.keybindsFile(game: game), atomically: true, encoding: .utf8)
         }
-    }
-}
-
-extension IniFile {
-    /// Every key and value in a section, in file order.
-    public func entries(in section: String) -> [(key: String, value: String)] {
-        var inside = false
-        var result: [(key: String, value: String)] = []
-        for line in lines {
-            let trimmed = line.trimmingCharacters(in: .whitespaces)
-            if trimmed.hasPrefix("[") {
-                inside = trimmed.caseInsensitiveCompare("[\(section)]") == .orderedSame
-                continue
-            }
-            guard inside, !trimmed.hasPrefix("#"), !trimmed.hasPrefix(";"), let eq = trimmed.firstIndex(of: "=") else { continue }
-            let key = trimmed[..<eq].trimmingCharacters(in: .whitespaces)
-            if !key.isEmpty { result.append((key, trimmed[trimmed.index(after: eq)...].trimmingCharacters(in: .whitespaces))) }
-        }
-        return result
     }
 }

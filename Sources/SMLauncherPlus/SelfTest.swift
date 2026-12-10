@@ -1,6 +1,7 @@
 import AppKit
 import AppTestKit
 import ArchiveKit
+import LauncherKit
 import LogKit
 import ProcessKit
 import SwiftData

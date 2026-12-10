@@ -1,4 +1,5 @@
 import Foundation
+import LauncherKit
 
 /// Update installs a newer SuperMetroidRecomp into the same profile (S-031): the new build is
 /// unpacked beside the old one, what the player made is carried over, and the old build is kept

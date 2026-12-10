@@ -1,5 +1,6 @@
 import AppKit
 import GameController
+import LauncherKit
 import SMLauncherPlusKit
 import SwiftUI
 
