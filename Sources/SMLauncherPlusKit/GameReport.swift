@@ -1,5 +1,5 @@
 import Foundation
-import LogKit
+import LauncherKit
 import ProcessKit
 
 /// Why the game stopped, and the bug report the game's README asks for (S-005).
@@ -82,57 +82,7 @@ public enum GameReport {
         return zip
     }
 
-    /// Reads the game's own output: "[host +0.083s] renderer initialized", "[mods] intro skip: 1/1 hooks",
-    /// "[Launcher] ROM unreadable: …", or a plain line. Every line is an entry.
-    /// Lines without a time take the last one seen, so the columns line up.
-    public static let parser = GameLogParser()
-
-    public static func parseLine(_ line: Substring) -> ParsedLine? {
-        let text = line.trimmingCharacters(in: .whitespaces)
-        guard !text.isEmpty else { return nil }
-        var source = ""
-        var time: String?
-        var message = Substring(text)
-        if text.first == "[", let close = text.firstIndex(of: "]") {
-            let tag = text[text.index(after: text.startIndex)..<close]
-            let parts = tag.split(separator: " ", maxSplits: 1)
-            source = String(parts.first ?? "")
-            if parts.count == 2, parts[1].hasPrefix("+"), parts[1].hasSuffix("s"), let seconds = Double(parts[1].dropFirst().dropLast()) {
-                time = elapsed(seconds)
-            } else if parts.count == 2 {
-                source = String(tag)
-            }
-            message = text[text.index(after: close)...].drop { $0 == " " }
-        }
-        return ParsedLine(time: time, level: level(of: message), source: source, message: String(message))
-    }
-
-    /// "+812.410s" → "00:13:32": one width for every line.
-    static func elapsed(_ seconds: Double) -> String {
-        let whole = Int(seconds)
-        return String(format: "%02d:%02d:%02d", whole / 3600, whole / 60 % 60, whole % 60)
-    }
-
-    static func level(of message: Substring) -> LogLevel {
-        let lower = message.lowercased()
-        if ["error", "failed", "fatal", "crash", "unreadable", "cannot ", "can't "].contains(where: lower.contains) { return .error }
-        if ["warning", "warn:"].contains(where: lower.contains) { return .warning }
-        return .info
-    }
-}
-
-/// The game's log as entries, every one with a time: lines the game wrote without one take the
-/// last time seen (00:00:00 before the first).
-public struct GameLogParser: LogParser {
-    public func parse(_ text: String) -> LogDocument {
-        var entries: [LogEntry] = []
-        var last = GameReport.elapsed(0)
-        LogLines.forEach(in: text) { line in
-            guard let parsed = GameReport.parseLine(line) else { return }
-            let time = parsed.time ?? last
-            last = time
-            entries.append(LogEntry(id: entries.count, time: time, level: parsed.level, source: parsed.source, message: parsed.message))
-        }
-        return LogDocument(entries: entries)
-    }
+    /// Reads the game's own output ("[host +0.083s] renderer initialized", "[mods] …", plain lines) with
+    /// LauncherKit's parser, which leaves out a time like "+infs" instead of crashing.
+    public static let parser = GameLog.Parser()
 }

@@ -1,5 +1,16 @@
 # Fix log
 
+## 2026-12-09 The launcher quits while opening a game log with "+infs"
+
+Symptom: opening the log of a run whose line read "[host +infs] …" stopped the launcher with "Double value
+cannot be converted to Int because it is either infinite or NaN".
+Cause: the launcher's own log parser turned any "+<number>s" into a time with `Int(_:)`, which traps on
+infinity, NaN and huge values.
+Fix: `GameReport.parser` is LauncherKit's `GameLog.Parser`, which leaves such a time out; the copy is gone.
+Checked in `GameReportTests.aBrokenTimeInTheLogDoesNotCrashTheLogSheet`.
+Rule: never convert a number read from a file with `Int(_:)` without checking it is finite and in range;
+a game's log is input, not a promise.
+
 ## 2026-12-04 Two weapons on the same right-stick direction
 
 Symptom: with SuperMetroidRecomp 0.4.16's Custom right-stick positions, the Mods page let two

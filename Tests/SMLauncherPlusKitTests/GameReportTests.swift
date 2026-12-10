@@ -1,4 +1,5 @@
 import Foundation
+import LauncherKit
 import ProcessKit
 import LogKit
 import Testing
@@ -59,15 +60,23 @@ import Testing
     }
 
     @Test func theGamesLinesAreRead() {
-        let host = GameReport.parseLine("[host +0.083s] renderer initialized: sdl")
+        let host = GameLog.parseLine("[host +0.083s] renderer initialized: sdl")
         #expect(host == ParsedLine(time: "00:00:00", level: .info, source: "host", message: "renderer initialized: sdl"))
-        #expect(GameReport.parseLine("[host +812.410s] fatal: x")?.time == "00:13:32")
+        #expect(GameLog.parseLine("[host +812.410s] fatal: x")?.time == "00:13:32")
         let document = GameReport.parser.parse("[sm] session\n[host +61.5s] a\n[mods] b\n\n")
         #expect(document.entries.map(\.time) == ["00:00:00", "00:01:01", "00:01:01"])
-        #expect(GameReport.parseLine("[mods] intro skip: 1/1 hooks")?.source == "mods")
-        #expect(GameReport.parseLine("[Launcher] ROM unreadable: '/x.sfc'")?.level == .error)
-        #expect(GameReport.parseLine("[Launcher] Warning: continuing anyway")?.level == .warning)
-        #expect(GameReport.parseLine("SM renderer: native=0")?.source == "")
-        #expect(GameReport.parseLine("   ") == nil)
+        #expect(GameLog.parseLine("[mods] intro skip: 1/1 hooks")?.source == "mods")
+        #expect(GameLog.parseLine("[Launcher] ROM unreadable: '/x.sfc'")?.level == .error)
+        #expect(GameLog.parseLine("[Launcher] Warning: continuing anyway")?.level == .warning)
+        #expect(GameLog.parseLine("SM renderer: native=0")?.source == "")
+        #expect(GameLog.parseLine("   ") == nil)
     }
+
+    /// A time the game can print when its clock breaks ("+infs", "+nans") used to stop the launcher on Int(_:).
+    @Test func aBrokenTimeInTheLogDoesNotCrashTheLogSheet() {
+        let document = GameReport.parser.parse("[host +1.5s] a\n[host +infs] b\n[host +nans] c\n[host +1e300s] d\n")
+        #expect(document.entries.count == 4)
+        #expect(document.entries.map(\.time) == ["00:00:01", "00:00:01", "00:00:01", "00:00:01"])
+    }
+
 }
