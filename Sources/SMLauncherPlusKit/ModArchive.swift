@@ -116,7 +116,7 @@ public enum ModArchive {
     static func parse(_ bytes: Data) throws(Failure) -> [Entry] {
         let count = bytes.count
         guard count >= 22 else { throw .damaged }
-        return try bytes.withUnsafeBytes { (raw: UnsafeRawBufferPointer) throws(Failure) -> [Entry] in
+        func scan(_ raw: UnsafeRawBufferPointer) throws(Failure) -> [Entry] {
             func u16(_ at: Int) -> Int { Int(raw[at]) | Int(raw[at + 1]) << 8 }
             func u32(_ at: Int) -> Int { u16(at) | u16(at + 2) << 16 }
             var eocd: Int?
@@ -156,6 +156,11 @@ public enum ModArchive {
             }
             return entries
         }
+        // Spelled out: the older compiler on CI does not infer the typed throw through withUnsafeBytes.
+        let result: Result<[Entry], Failure> = bytes.withUnsafeBytes { raw in
+            do throws(Failure) { return .success(try scan(raw)) } catch { return .failure(error) }
+        }
+        return try result.get()
     }
 
     /// extract_zip: every entry's data, inflated when needed, its CRC checked, written under `folder`.
