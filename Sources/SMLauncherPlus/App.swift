@@ -110,11 +110,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
-
-    /// The self-test's result becomes the exit code, after a normal quit.
-    func applicationWillTerminate(_ notification: Notification) {
-        SelfTest.exitIfRequested()
-    }
 }
 
 /// The app's state: the database, the sidebar, the Settings tab, and the log.
@@ -292,7 +287,7 @@ final class AppModel {
         let profiles = (try? context.fetchCount(FetchDescriptor<Profile>())) ?? 0
         log.post(.info, "Opened the database (\(profiles) profiles)", source: "App")
         // A temporary ROM copy left by a crash or a forced quit.
-        GameLaunch.removeLeftoverROMs(in: DataFolder.runROM)
+        TemporaryROM.removeLeftovers(in: DataFolder.runROM)
         ModFiles.restoreLeftovers(in: DataFolder.runROM)
         refreshArt()
         if DataFolder.isMissing { log.post(.warning, "The data folder's disk isn't connected: \(DataFolder.url.path)", source: "Data") }

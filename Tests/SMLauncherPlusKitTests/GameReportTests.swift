@@ -14,13 +14,13 @@ import Testing
     }
 
     @Test func aFailureIsAnExitCodeOrANewCrashFile() {
-        #expect(!GameReport.isFailure(status: 0, stoppedByUser: false, crashFilesBefore: [], after: []))
-        #expect(GameReport.isFailure(status: 6, stoppedByUser: false, crashFilesBefore: [], after: []))
-        #expect(GameReport.isFailure(status: 0, stoppedByUser: false, crashFilesBefore: ["crash_report_1.json"],
+        #expect(!ProblemReport.isFailure(status: 0, stoppedByUser: false, crashFilesBefore: [], after: []))
+        #expect(ProblemReport.isFailure(status: 6, stoppedByUser: false, crashFilesBefore: [], after: []))
+        #expect(ProblemReport.isFailure(status: 0, stoppedByUser: false, crashFilesBefore: ["crash_report_1.json"],
                                      after: ["crash_report_1.json", "crash_report_2.json"]))
-        #expect(!GameReport.isFailure(status: 0, stoppedByUser: false, crashFilesBefore: ["crash_report_1.json"], after: ["crash_report_1.json"]),
+        #expect(!ProblemReport.isFailure(status: 0, stoppedByUser: false, crashFilesBefore: ["crash_report_1.json"], after: ["crash_report_1.json"]),
                 "an old crash file isn't this run's")
-        #expect(!GameReport.isFailure(status: 15, stoppedByUser: true, crashFilesBefore: [], after: ["crash_report_2.json"]),
+        #expect(!ProblemReport.isFailure(status: 15, stoppedByUser: true, crashFilesBefore: [], after: ["crash_report_2.json"]),
                 "Stop is never a failure")
     }
 
@@ -30,10 +30,10 @@ import Testing
         for name in ["crash_report_20261119.json", "crash_minidump_1.dmp", "config.ini", "crash_report.txt"] {
             try Data().write(to: game.appending(path: name))
         }
-        #expect(GameReport.crashFiles(in: game) == ["crash_report_20261119.json", "crash_minidump_1.dmp"])
+        #expect(GameReport.problemReport.crashFiles(in: game) == ["crash_report_20261119.json", "crash_minidump_1.dmp"])
     }
 
-    @Test func theReportHoldsWhatTheReadmeAsksForAndNeverTheROM() throws {
+    @Test func theReportHoldsWhatTheReadmeAsksForAndNeverTheROM() async throws {
         let game = try Self.tempFolder()
         defer { try? FileManager.default.removeItem(at: game) }
         let names = ["logs/sm-replay-20261119-093119-8519-000001.replay", "logs/sm-replay-20261119-093119-8519-000001.replay.sav",
@@ -52,11 +52,13 @@ import Testing
 
         let out = game.appending(path: "out", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
-        let zip = try GameReport.makeZip(files: GameReport.files(game: game, sessionLog: session, pid: 8519), about: "SM Launcher Plus 0.1.0", in: out)
+        let zip = try await GameReport.problemReport.makeZip(files: GameReport.files(game: game, sessionLog: session, pid: 8519), about: "SM Launcher Plus 0.1.0",
+                                                            in: out, game: GameReport.game)
+        #expect(zip.lastPathComponent.hasPrefix("SuperMetroidRecomp report "))
         let inZip = try Shell.runSync("/usr/bin/zipinfo", ["-1", zip.path]).check().lines
         #expect(inZip.contains("about.txt") && inZip.contains("last_run_report.json") && inZip.count == 9)
         #expect(!inZip.contains { $0.hasSuffix(".sfc") })
-        #expect(throws: GameReport.Failure.nothingToReport) { try GameReport.makeZip(files: [], about: "", in: out) }
+        await #expect(throws: ProblemReport.Failure.nothingToReport) { try await GameReport.problemReport.makeZip(files: [], about: "", in: out, game: GameReport.game) }
     }
 
     @Test func theGamesLinesAreRead() {

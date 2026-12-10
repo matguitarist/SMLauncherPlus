@@ -68,10 +68,10 @@ extension AppModel {
         profileMessage = nil
         let name = profile.name
         if keepSaves, ProfileFiles(.superMetroid).hasSaves(game: profile.gameFolder) {
-            let kept = DataFolder.keptSaves.appending(path: ProfileName.dated(name, date: .now), directoryHint: .isDirectory)
+            let wanted = DataFolder.keptSaves.appending(path: ProfileName.dated(name, date: .now), directoryHint: .isDirectory)
             do {
-                try? fm.removeItem(at: kept)
-                try ProfileFiles(.superMetroid).keepSaves(game: profile.gameFolder, in: kept)
+                // "… 2" when the dated folder is taken: earlier kept saves stay.
+                let kept = try ProfileFiles(.superMetroid).keepSaves(game: profile.gameFolder, in: wanted)
                 // Its backups go with the kept saves (S-033).
                 let backups = DataFolder.backups(for: profile.uuid)
                 if fm.fileExists(atPath: backups.path) { try? fm.moveItem(at: backups, to: kept.appending(path: "Backups", directoryHint: .isDirectory)) }

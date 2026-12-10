@@ -1,5 +1,6 @@
 import DownloadKit
 import Foundation
+import LauncherKit
 import ProcessKit
 import Testing
 @testable import SMLauncherPlusKit
@@ -29,7 +30,7 @@ import Testing
         let rom = ROMCheck.ROM(url: file, kind: .file, member: "", headered: false, sha256: Self.hash)
         let prepared = try await GameLaunch.prepareROM(rom, root: folder.appending(path: "tmp"))
         #expect(prepared.url == file)
-        #expect(prepared.temporaryFolder == nil)
+        #expect(prepared.folder == nil)
         prepared.discard()
         #expect(FileManager.default.fileExists(atPath: file.path))
     }
@@ -44,7 +45,7 @@ import Testing
         let rom = ROMCheck.ROM(url: zip, kind: .zip, member: "sm.sfc", headered: false, sha256: Self.hash)
 
         let prepared = try await GameLaunch.prepareROM(rom, root: root)
-        let temp = try #require(prepared.temporaryFolder)
+        let temp = try #require(prepared.folder)
         #expect(try Data(contentsOf: prepared.url) == Self.bytes)
         let mode = try FileManager.default.attributesOfItem(atPath: temp.path)[.posixPermissions] as? Int
         #expect(mode == 0o700)
@@ -59,7 +60,7 @@ import Testing
         let archive = try ROMCheckTests.sevenZip(folder, ["sm.sfc"], as: "sm.7z")
         let rom = ROMCheck.ROM(url: archive, kind: .sevenZip, member: "sm.sfc", headered: false, sha256: Self.hash)
         let prepared = try await GameLaunch.prepareROM(rom, root: folder.appending(path: "tmp", directoryHint: .isDirectory))
-        let temp = try #require(prepared.temporaryFolder)
+        let temp = try #require(prepared.folder)
         #expect(try Data(contentsOf: prepared.url) == Self.bytes)
         prepared.discard()
         #expect(!FileManager.default.fileExists(atPath: temp.path))
@@ -73,7 +74,7 @@ import Testing
         let rom = ROMCheck.ROM(url: file, kind: .file, member: "", headered: true, sha256: Self.hash)
         let prepared = try await GameLaunch.prepareROM(rom, root: folder.appending(path: "tmp"))
         defer { prepared.discard() }
-        #expect(prepared.temporaryFolder != nil)
+        #expect(prepared.folder != nil)
         #expect(try Data(contentsOf: prepared.url) == Self.bytes)
     }
 
@@ -92,9 +93,10 @@ import Testing
     @Test func leftoverCopiesAreRemovedAtLaunch() async throws {
         let folder = try Self.tempFolder()
         defer { try? FileManager.default.removeItem(at: folder) }
-        try FileManager.default.createDirectory(at: folder.appending(path: "rom-OLD"), withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: folder.appending(path: "rom-\(UUID().uuidString)"), withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: folder.appending(path: "rom-hacks"), withIntermediateDirectories: true)
         try Data().write(to: folder.appending(path: "keep.txt"))
-        GameLaunch.removeLeftoverROMs(in: folder)
-        #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path) == ["keep.txt"])
+        TemporaryROM.removeLeftovers(in: folder)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path).sorted() == ["keep.txt", "rom-hacks"])
     }
 }

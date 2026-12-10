@@ -21,7 +21,7 @@ enum Snapshot {
     static func sheet() -> NSWindow? { NSApp.windows.first { $0.isSheet && $0.isVisible } }
 
     static func runIfRequested(model: AppModel, openSettings: OpenSettingsAction) {
-        guard let run = SnapshotRun.requested(layout: { GridProbes.shared.write(to: $0.path, window: $1) }) else { return }
+        guard let run = SnapshotRun.requested(layoutData: { GridProbes.shared.layoutData(window: $0) }) else { return }
         Task {
             await run.start()
             await run.shootPages(SidebarItem.allCases.map(\.rawValue)) { model.sidebar = SidebarItem(rawValue: $0)! }

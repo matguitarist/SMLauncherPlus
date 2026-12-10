@@ -1,4 +1,5 @@
 import AppKit
+import LauncherKit
 import ProcessKit
 import SMLauncherPlusKit
 import SwiftData
@@ -12,7 +13,7 @@ final class GameRunner {
     /// The game's own output for this run, in `Logs/<profile>/`.
     let log: URL
     private let process: Shell.RunningCommand
-    private let rom: GameLaunch.ROMFile
+    private let rom: TemporaryROM
     /// Mod files unpacked from a .zip or .7z for this run (S-022), put back when it ends.
     private let modFiles: ModFiles.Run
     private(set) var stoppedByUser = false
@@ -62,7 +63,7 @@ final class GameRunner {
         fm.createFile(atPath: log.path, contents: nil)
         profileID = profile.uuid
         gameFolder = profile.gameFolder
-        crashFilesBefore = GameReport.crashFiles(in: profile.gameFolder)
+        crashFilesBefore = GameReport.problemReport.crashFiles(in: profile.gameFolder)
 
         // The game keeps saves, keybinds and replays beside itself; its output and errors go to the log.
         let options = Shell.Options(directory: profile.gameFolder, environment: extra, stdout: .file(log), stderr: .merged)
@@ -149,8 +150,8 @@ extension AppModel {
             profile.lastPlayedAt = .now
             try? context.save()
         }
-        let crashFiles = GameReport.crashFiles(in: game.gameFolder)
-        if GameReport.isFailure(status: status, stoppedByUser: game.stoppedByUser, crashFilesBefore: game.crashFilesBefore, after: crashFiles) {
+        let crashFiles = GameReport.problemReport.crashFiles(in: game.gameFolder)
+        if ProblemReport.isFailure(status: status, stoppedByUser: game.stoppedByUser, crashFilesBefore: game.crashFilesBefore, after: crashFiles) {
             lastGameFailure = GameFailure(profile: game.profileID, log: game.log, status: status, pid: game.pid, gameFolder: game.gameFolder,
                                           newCrashFiles: crashFiles.subtracting(game.crashFilesBefore).sorted())
         }
@@ -194,7 +195,7 @@ extension AppModel {
 
     /// Report a Problem: the files the game's README asks for, zipped, then shown in Finder.
     @discardableResult
-    func reportProblem(reveal: Bool = true) -> URL? {
+    func reportProblem(reveal: Bool = true) async -> URL? {
         guard let failure = lastGameFailure else { return nil }
         let profile = currentProfile
         let files = GameReport.files(game: failure.gameFolder, sessionLog: failure.log, pid: failure.pid)
@@ -213,7 +214,7 @@ extension AppModel {
         let folder = Self.reportFolder
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         do {
-            let zip = try GameReport.makeZip(files: files, about: about, in: folder)
+            let zip = try await GameReport.problemReport.makeZip(files: files, about: about, in: folder, game: GameReport.game)
             log.post(.info, "Saved a problem report with \(files.count) files: \(zip.path)", source: "Report")
             if reveal { NSWorkspace.shared.activateFileViewerSelecting([zip]) }
             reportError = nil

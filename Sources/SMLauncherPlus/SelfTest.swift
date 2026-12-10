@@ -367,7 +367,7 @@ extension SelfTest {
         model.showGameLog()
         check("Show Log opens the run's log", model.logSheet?.log == model.lastGameFailure?.log && model.logSheet != nil)
         model.logSheet = nil
-        if let zip = model.reportProblem(reveal: false) {
+        if let zip = await model.reportProblem(reveal: false) {
             let names = Self.zipNames(zip)
             check("Report a Problem saves a zip with the log and about.txt, never the ROM",
                   names.contains("about.txt") && names.contains { $0.hasSuffix(".log") }
@@ -645,7 +645,6 @@ extension SelfTest {
               keptFolder.map { fm.fileExists(atPath: $0.appending(path: "saves/save.srm").path) && fm.fileExists(atPath: $0.appending(path: "config.ini").path) } == true
               && keptFolder?.deletingLastPathComponent().lastPathComponent == "Kept Saves", keptFolder?.path ?? "none")
         check("the deleted profile and its files are gone", !fm.fileExists(atPath: folder.path) && !model.profiles.contains { $0.uuid == id })
-        if let keptFolder { try? fm.removeItem(at: keptFolder) }
         model.profileMessage = nil
     }
 
