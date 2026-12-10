@@ -73,6 +73,35 @@ import Testing
         #expect(!FileManager.default.fileExists(atPath: folder.appending(path: "Profiles/ABC.partial").path))
     }
 
+    /// Reinstalling over a profile must never leave it half-deleted: either the new game is in place, or the
+    /// old profile is whole. A folder that can't be deleted made removeItem stop halfway, after the saves had gone.
+    @Test func aReplaceThatFailsKeepsTheOldProfile() async throws {
+        let folder = try Self.tempFolder()
+        let profile = folder.appending(path: "Profiles/ABC", directoryHint: .isDirectory)
+        let locked = profile.appending(path: "zz-locked", directoryHint: .isDirectory)
+        defer {
+            for path in [locked.path, folder.appending(path: "Profiles/ABC.old/zz-locked").path] {
+                try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: path)
+            }
+            try? FileManager.default.removeItem(at: folder)
+        }
+        let save = profile.appending(path: "game/saves/save.srm")
+        try FileManager.default.createDirectory(at: save.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data("save".utf8).write(to: save)
+        try FileManager.default.createDirectory(at: locked, withIntermediateDirectories: true)
+        try Data("x".utf8).write(to: locked.appending(path: "file"))
+        for n in 0..<40 { try Data("\(n)".utf8).write(to: profile.appending(path: "log-\(n).txt")) }
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: locked.path)
+        let zip = try Self.makeZip(in: folder, files: ["config.ini": ""])
+        let built = try? await ProfileBuilder.build(zip: zip, profile: profile, info: .init(version: "0.4.6", romSHA256: ""))
+        let isNew = ProfileBuilder.Info.read(from: profile)?.version == "0.4.6"
+            && FileManager.default.isExecutableFile(atPath: profile.appending(path: "game/SuperMetroidSNESRecomp").path)
+        let isOld = FileManager.default.fileExists(atPath: save.path) && ProfileBuilder.Info.read(from: profile) == nil
+            && (0..<40).allSatisfy { FileManager.default.fileExists(atPath: profile.appending(path: "log-\($0).txt").path) }
+        #expect(built == nil ? isOld : isNew, "half a profile: new \(isNew), old \(isOld)")
+        #expect(!FileManager.default.fileExists(atPath: folder.appending(path: "Profiles/ABC.partial").path))
+    }
+
     @Test func aZipWithoutTheGameIsRefused() async throws {
         let folder = try Self.tempFolder()
         defer { try? FileManager.default.removeItem(at: folder) }

@@ -62,8 +62,18 @@ public enum ProfileBuilder {
         _ = try await unpack(zip, into: staging)
         do {
             try info.write(to: staging)
-            if fm.fileExists(atPath: profile.path) { try fm.removeItem(at: profile) }
-            try fm.moveItem(at: staging, to: profile)
+            // Swapped in one step, so a failure keeps the old profile whole; never remove it first (removeItem
+            // stops halfway at a file it can't delete, after the saves have gone).
+            if fm.fileExists(atPath: profile.path) {
+                // The old profile is kept aside until the swap is done, then deleted as far as it can be:
+                // a file that can't go stays in "<name>.old", never in the new profile.
+                let old = profile.deletingLastPathComponent().appending(path: profile.lastPathComponent + ".old", directoryHint: .isDirectory)
+                try? fm.removeItem(at: old)
+                _ = try fm.replaceItemAt(profile, withItemAt: staging, backupItemName: old.lastPathComponent, options: .withoutDeletingBackupItem)
+                try? fm.removeItem(at: old)
+            } else {
+                try fm.moveItem(at: staging, to: profile)
+            }
         } catch {
             throw .copyFailed("\(error)")
         }

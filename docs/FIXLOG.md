@@ -1,5 +1,16 @@
 # Fix log
 
+## 2026-12-09 A reinstall that fails leaves half a profile
+
+Symptom: when reinstalling a profile failed (a file in it that couldn't be deleted), the profile lost most of its
+files, saves included, and the build still reported "copy failed".
+Cause: `ProfileBuilder.build` removed the old profile and then moved the new one in; `removeItem` deletes what it
+can before it stops at the first file it can't, so the old profile was half gone before the move was even tried.
+Fix: the new profile is swapped in with `FileManager.replaceItemAt`, keeping the old one as "<name>.old" until the
+swap is done, then deleting it as far as it can. Checked in `ProfileBuilderTests.aReplaceThatFailsKeepsTheOldProfile`.
+Rule: replace a folder by swapping it in one step (`replaceItemAt`), never by removing it first; and when you pass
+a backup name, the URL `replaceItemAt` returns is the new item, not the backup.
+
 ## 2026-12-09 The launcher quits while opening a game log with "+infs"
 
 Symptom: opening the log of a run whose line read "[host +infs] …" stopped the launcher with "Double value
