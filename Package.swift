@@ -19,8 +19,8 @@ let package = Package(
         .package(url: "https://github.com/matguitarist/FileKit", from: "0.3.0"),
         // The self-test's lines and exit code, the snapshots and the /tmp guard, shared by my Mac apps.
         .package(url: "https://github.com/matguitarist/AppTestKit", from: "0.3.1"),
-        // Profile names and files, save backups, shared by my game launchers.
-        .package(url: "https://github.com/matguitarist/LauncherKit", from: "0.5.1"),
+        // Profile names and files, save backups, upstream updates, shared by my game launchers.
+        .package(url: "https://github.com/matguitarist/LauncherKit", from: "0.6.0"),
     ],
     targets: [
         // Rules and data logic with no SwiftUI, so tests run without the app.

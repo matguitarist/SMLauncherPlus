@@ -1,11 +1,11 @@
 import DownloadKit
 import Foundation
+@_exported import LauncherKit
 
-/// Whether a newer SuperMetroidRecomp release exists (S-030). Ported from AM2R Launcher Plus's
-/// UpdateCheck: GitHub is asked at most once a day, and the answer is kept in a small file so the
-/// Play page can say so offline until the next check.
+/// Whether a newer SuperMetroidRecomp release exists (S-030).
+/// GitHub is asked at most once a day, and the answer is kept in a small file so the Play page can say so offline.
 public enum UpdateCheck {
-    public static let interval: TimeInterval = 24 * 3600
+    public static let interval: TimeInterval = UpdateSchedule.defaultInterval
 
     /// One release's notes, for What's New.
     public struct Notes: Codable, Equatable, Sendable {
@@ -19,6 +19,10 @@ public enum UpdateCheck {
             self.published = published
             self.body = body
             self.page = page
+        }
+
+        public var versionChanges: VersionChanges {
+            VersionChanges(tag: version, published: published, notes: body, page: page)
         }
     }
 
@@ -42,37 +46,29 @@ public enum UpdateCheck {
         }
     }
 
-    /// True when there was no check yet, or the last one is a day old (or in the future: the clock moved).
     public static func isDue(lastCheck: Date?, now: Date = .now) -> Bool {
-        guard let lastCheck else { return true }
-        let age = now.timeIntervalSince(lastCheck)
-        return age >= interval || age < 0
+        UpdateSchedule.isDue(lastCheck: lastCheck, interval: interval, now: now)
     }
 
     /// Asks GitHub for the latest release (with its checksum, as an install would) and recent notes.
     public static func fetch(session: URLSession = .shared, now: Date = .now) async throws(GameRelease.Failure) -> Latest {
         let release = try await GameRelease.latest(session: session)
         let notes = (try? await GameRelease.recentNotes(session: session)) ?? []
-        // Whole seconds: the saved file keeps no fractions, so the answer in memory matches the one read back.
         return Latest(release: release, notes: notes, checkedAt: Date(timeIntervalSince1970: now.timeIntervalSince1970.rounded(.down)))
     }
 
     public static func read(from file: URL) -> Latest? {
-        guard let data = try? Data(contentsOf: file) else { return nil }
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
-        return try? decoder.decode(Latest.self, from: data)
+        UpdateSchedule.readCache(Latest.self, from: file)
     }
 
     public static func write(_ latest: Latest, to file: URL) throws {
-        let encoder = JSONEncoder()
-        encoder.dateEncodingStrategy = .iso8601
-        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try encoder.encode(latest).write(to: file, options: .atomic)
+        try UpdateSchedule.writeCache(latest, to: file)
     }
 }
 
 extension GameRelease {
+    public static let upstream = UpstreamRepo(owner: owner, repo: repo)
+
     /// The notes of the last 10 published releases, newest first (one API call).
     static func recentNotes(session: URLSession = .shared) async throws(Failure) -> [UpdateCheck.Notes] {
         do {
@@ -83,45 +79,8 @@ extension GameRelease {
     }
 
     static func notes(from releases: [GitHubRelease]) -> [UpdateCheck.Notes] {
-        releases.filter { !$0.isDraft && !$0.isPrerelease }
+        UpstreamRepo.offered(releases, includePrereleases: false)
             .map { UpdateCheck.Notes(version: $0.version, published: $0.published, body: $0.notes, page: $0.page) }
             .sorted { ReleaseVersion.isNewer($0.version, than: $1.version) }
-    }
-}
-
-/// Release notes as GitHub writes them, in blocks the app can lay out: headings, paragraphs whose
-/// lines were wrapped by hand, and bullet lists with indented continuation lines.
-public enum ReleaseNotes {
-    public enum Block: Equatable, Sendable {
-        case heading(String)
-        case paragraph(String)
-        case bullet(String)
-    }
-
-    public static func blocks(_ text: String) -> [Block] {
-        var blocks: [Block] = []
-        var current: Block?
-        func flush() { if let current { blocks.append(current) }; current = nil }
-        for raw in text.replacingOccurrences(of: "\r\n", with: "\n").split(separator: "\n", omittingEmptySubsequences: false) {
-            let line = raw.trimmingCharacters(in: .whitespaces)
-            if line.isEmpty { flush(); continue }
-            if line.hasPrefix("#") {
-                flush()
-                blocks.append(.heading(line.drop { $0 == "#" }.trimmingCharacters(in: .whitespaces)))
-            } else if line.hasPrefix("- ") || line.hasPrefix("* ") {
-                flush()
-                current = .bullet(String(line.dropFirst(2)))
-            } else {
-                switch current {
-                case .bullet(let text) where raw.first == " " || raw.first == "\t": current = .bullet(text + " " + line)
-                case .paragraph(let text): current = .paragraph(text + " " + line)
-                default:
-                    flush()
-                    current = .paragraph(line)
-                }
-            }
-        }
-        flush()
-        return blocks
     }
 }
