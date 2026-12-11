@@ -57,16 +57,27 @@ public struct GameRelease: Equatable, Sendable, Codable {
         DownloadOptions(session: session, userAgent: "SMLauncherPlus", retry: retry)
     }
 
-    /// Reads the latest release and its checksum (GitHub's digest of the zip, else its line in SHA256SUMS).
+    /// Reads the latest release with a macOS build and its checksum (GitHub's digest of the zip, else its line in SHA256SUMS).
+    /// If GitHub's newest release is Windows/Linux-only, falls back to the newest published release that has a macOS build.
     public static func latest(architecture: String = architecture, session: URLSession = .shared) async throws(Failure) -> GameRelease {
         let options = options(session)
         let response: GitHubRelease
         do { response = try await GitHubRelease.latest(owner: owner, repo: repo, token: nil, options: options) } catch { throw Failure(error) }
-        let (release, asset) = try pick(response, architecture: architecture)
+        let chosen: (GitHubRelease, GameRelease, GitHubRelease.Asset)
+        if let picked = try? pick(response, architecture: architecture) {
+            chosen = (response, picked.0, picked.1)
+        } else if let recent = try? await GitHubRelease.all(owner: owner, repo: repo, limit: 15, token: nil, options: options),
+                  let match = UpstreamRepo.offered(recent, includePrereleases: false)
+                      .compactMap({ rel in (try? pick(rel, architecture: architecture)).map { (rel, $0.0, $0.1) } })
+                      .first {
+            chosen = match
+        } else {
+            throw .noMacBuild
+        }
         let hash: String?
-        do { hash = try await response.checksum(for: asset, options: options) } catch { throw Failure(error) }
+        do { hash = try await chosen.0.checksum(for: chosen.2, options: options) } catch { throw Failure(error) }
         guard let hash else { throw .noChecksum }
-        var verified = release
+        var verified = chosen.1
         verified.sha256 = hash
         return verified
     }
