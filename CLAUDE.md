@@ -47,6 +47,9 @@ belongs to AM2R out: GameMaker, data.win, VCDiff/xdelta, Rosetta, Butterscotch, 
 ## Checks specific to this app
 
 - `APP_SNAPSHOT_MIN=1 tools/snap.sh` shoots the window at its smallest size.
+- `APP_SNAPSHOT_CONTROLLER="Pro Controller;Stadia Controller" tools/snap.sh` shows Settings › Controls as with those
+  controllers connected, the first in use (ControllerKit guesses the family from the name); empty for none.
+  `APP_SNAPSHOT_PRESSED=right,l1` holds buttons down.
 - Never test against the real database, `~/Library/Application Support/SMLauncherPlus/SMLauncherPlus.store` (SwiftData, models in `Models.swift`, like AM2R Launcher Plus).
 - Never copy, ship or download the ROM or any Nintendo art. The player's ROM is read where it is.
   One exception, the owner's choice (2026-11-19): the game can only read a plain .sfc, so a ROM in a .zip or .7z, or a

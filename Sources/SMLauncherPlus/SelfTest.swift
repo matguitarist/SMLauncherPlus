@@ -1,6 +1,7 @@
 import AppKit
 import AppTestKit
 import ArchiveKit
+import ControllerKit
 import LauncherKit
 import LogKit
 import ProcessKit
@@ -152,10 +153,9 @@ extension SelfTest {
                 model.settingsTab = tab
                 check("the \(tab.rawValue) Settings tab is selectable", model.settingsTab == tab)
             }
-            // S-012: the Controls tab names what GameController sees.
-            let pads = ControllerMonitor().names
-            check("a connected controller is named", pads == ControllerMonitor.connected(),
-                  pads.isEmpty ? "none connected" : pads.joined(separator: ", "))
+            // S-012: every controller button the Controls tab offers is one ControllerKit knows, both ways.
+            let unknown = PadButton.all.filter { PadButton.button($0).flatMap(PadButton.name) != $0 }
+            check("every controller button offered is one ControllerKit knows", unknown.isEmpty, "\(unknown)")
             // S-006: About credits the game, its version and its license.
             let about = AboutCredits.make(gameVersion: "0.4.6")
             var links = Set<URL>()
@@ -163,8 +163,8 @@ extension SelfTest {
                 if let url = value as? URL { links.insert(url) }
             }
             check("About shows the installed game version", about.string.contains("0.4.6"), about.string)
-            check("About links to the game, its license and snesrecomp",
-                  links == [Credits.project, Credits.license, Credits.framework], "\(links)")
+            check("About links to the game, its license, snesrecomp and the controller icons",
+                  links == [Credits.project, Credits.license, Credits.framework, ControllerIcons.creditURL], "\(links)")
             let issue = RepositoryLinks(repository: "matguitarist/SMLauncherPlus").newIssue(app: "SM Launcher Plus").absoluteString
             check("Help › Report a Problem opens a new GitHub issue with the version and macOS filled in",
                   issue.hasPrefix("https://github.com/matguitarist/SMLauncherPlus/issues/new?body=") && issue.contains("macOS"), issue)
@@ -277,6 +277,20 @@ extension SelfTest {
         check("Fire missile is saved in config.ini's [Controller]",
               IniFile(text: (try? String(contentsOf: DisplaySettings.configFile(game: profile.gameFolder), encoding: .utf8)) ?? "")
                 .value("Action1Key", in: "Controller") == "513")
+        // Each controller keeps its own buttons, and the game gets those of the one in use.
+        let stadia = ConnectedController(name: "Stadia Controller"), pro = ConnectedController(name: "Pro Controller")
+        var pads = ControlSettings.pads(game: profile.gameFolder)
+        pads[stadia].assign("R2", to: .a)
+        do {
+            try ControlSettings.write(pads: pads, game: profile.gameFolder, controller: stadia)
+            let saved = ControlSettings.read(game: profile.gameFolder)
+            check("a button taken from Fire missile trades with it, on one controller", saved.buttons[.a] == "R2" && PadBinding.button(for: saved.missilePad) == "B",
+                  "\(saved.pad)")
+            try ControlSettings.prepareLaunch(game: profile.gameFolder, controller: pro)
+            check("another controller starts with its own buttons", ControlSettings.read(game: profile.gameFolder) == controls)
+        } catch {
+            check("each controller's buttons are saved", false, error.localizedDescription)
+        }
         let diagnosticsShown = GameplayDiagnostics.isSupported(gameVersion: profile.gameVersion)
         if diagnosticsShown {
             check("Gameplay Diagnostics starts on", GameplayDiagnostics.isOn(game: profile.gameFolder))

@@ -721,6 +721,16 @@
         }
       }
     },
+    "Click a key or a controller button, then press the new one. A key can also be a mouse click. The keyboard and a controller work at the same time. Changes apply the next time you play %@.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cliquez sur une touche ou un bouton de la manette, puis appuyez sur le nouveau. Une touche peut aussi être un clic de souris. Le clavier et une manette fonctionnent en même temps. Les changements s’appliqueront la prochaine fois que vous jouerez à %@."
+          }
+        }
+      }
+    },
     "Click a key, then press the new one or click a mouse button. The keyboard and a controller work at the same time. Changes apply the next time you play %@.": {
       "localizations": {
         "fr": {
@@ -757,6 +767,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Manette"
+          }
+        }
+      }
+    },
+    "Controller button for %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bouton de manette pour %@"
+          }
+        }
+      }
+    },
+    "Controller icons: Universal Dynamic Input (CC0)": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Icônes de manette : Universal Dynamic Input (CC0)"
+          }
+        }
+      }
+    },
+    "Controllers": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manettes"
           }
         }
       }
@@ -1007,6 +1047,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "La licence de chaque filtre est en tête de ses fichiers"
+          }
+        }
+      }
+    },
+    "Each kind of controller keeps its own buttons. The game uses those of the one you used last when it starts.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chaque modèle de manette garde ses propres boutons. Au démarrage, le jeu prend ceux de la dernière manette utilisée."
           }
         }
       }
@@ -3191,6 +3241,16 @@
         }
       }
     },
+    "Swap A/B and X/Y": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inverser A/B et X/Y"
+          }
+        }
+      }
+    },
     "Switch item": {
       "localizations": {
         "fr": {
@@ -3647,6 +3707,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bouton du haut"
+          }
+        }
+      }
+    },
+    "Trades the controller's buttons for A and B, and for X and Y. On a Super Nintendo controller, A is on the right and X on top.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Échange les boutons de la manette pour A et B, et pour X et Y. Sur la manette Super Nintendo, A est à droite et X en haut."
           }
         }
       }

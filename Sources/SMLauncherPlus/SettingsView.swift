@@ -1,5 +1,6 @@
 import AppKit
 import AppShellUpdates
+import ControllerKit
 import SMLauncherPlusKit
 import SwiftUI
 
@@ -188,6 +189,7 @@ struct AboutSection: View {
                 Spacer()
                 Link("snesrecomp Framework", destination: Credits.framework)
             }
+            Link("Controller icons: Universal Dynamic Input (CC0)", destination: ControllerIcons.creditURL)
             if model.hasRetroArchFilters {
                 LabeledContent("RetroArch Filters") {
                     Link(destination: Credits.retroArchShaders) { Text(verbatim: "libretro/glsl-shaders") }
@@ -208,7 +210,8 @@ enum AboutCredits {
         let installed = gameVersion.map { String(localized: "\(Credits.gameName) \($0) installed") } ?? String(localized: "\(Credits.gameName) not installed yet")
         return [
             .text(installed + "\n" + String(localized: "The game is by \(Credits.gameAuthor), built on ") + "snesrecomp."),
-            .links([(Credits.gameName, Credits.project), (Credits.licenseName, Credits.license), ("snesrecomp", Credits.framework)]),
+            .links([(Credits.gameName, Credits.project), (Credits.licenseName, Credits.license), ("snesrecomp", Credits.framework),
+                    (ControllerIcons.creditName, ControllerIcons.creditURL)]),
             .text(String(localized: "SM Launcher Plus ships no game files. Your ROM stays where it is.")),
         ]
     }

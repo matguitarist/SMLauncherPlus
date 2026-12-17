@@ -8,7 +8,7 @@ public extension SaveLayout {
     /// kept for Roll Back, and an update or roll back still in progress.
     static let superMetroid = SaveLayout(
         folder: "saves",
-        settings: ["config.ini", "keybinds.ini", "sm-video.ini", "mods/preloaded/state.toml"],
+        settings: ["config.ini", "keybinds.ini", "controllers.json", "sm-video.ini", "mods/preloaded/state.toml"],
         isBackup: { names in names.contains { $0.hasSuffix(".srm") || $0.hasSuffix(".srm.bak") } },
         notCopied: ["previous", "update.partial", "rollback.partial"])
 }

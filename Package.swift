@@ -21,6 +21,8 @@ let package = Package(
         .package(url: "https://github.com/matguitarist/AppTestKit", from: "0.3.1"),
         // Profile names and files, save backups, upstream updates, shared by my game launchers.
         .package(url: "https://github.com/matguitarist/LauncherKit", from: "0.6.0"),
+        // Controllers, their buttons' names and icons, shared by my apps.
+        .package(url: "https://github.com/matguitarist/ControllerKit", from: "0.3.0"),
     ],
     targets: [
         // Rules and data logic with no SwiftUI, so tests run without the app.
@@ -28,14 +30,16 @@ let package = Package(
                                                          .product(name: "ProcessKit", package: "ProcessKit"),
                                                          .product(name: "ArchiveKit", package: "ArchiveKit"),
                                                          .product(name: "DownloadKit", package: "DownloadKit"),
-                                                         .product(name: "LauncherKit", package: "LauncherKit")]),
+                                                         .product(name: "LauncherKit", package: "LauncherKit"),
+                                                         .product(name: "ControllerKit", package: "ControllerKit")]),
         .executableTarget(
             name: "SMLauncherPlus",
             dependencies: ["SMLauncherPlusKit", .product(name: "AppShellUpdates", package: "AppShellKit"),
                            .product(name: "LauncherKit", package: "LauncherKit"), .product(name: "LauncherKitUI", package: "LauncherKit"),
                            .product(name: "LogKitUI", package: "LogKit"), .product(name: "ProcessKit", package: "ProcessKit"),
                            .product(name: "ArchiveKit", package: "ArchiveKit"), .product(name: "DownloadKit", package: "DownloadKit"),
-                           .product(name: "FileKit", package: "FileKit"), .product(name: "AppTestKit", package: "AppTestKit")],
+                           .product(name: "FileKit", package: "FileKit"), .product(name: "AppTestKit", package: "AppTestKit"),
+                           .product(name: "ControllerKitUI", package: "ControllerKit")],
             // Filter presets the launcher adds to each profile's assets/shaders (S-010).
             resources: [.copy("Shaders")],
             // App code runs on the main thread unless you say otherwise.
@@ -45,6 +49,7 @@ let package = Package(
         ),
         .testTarget(name: "SMLauncherPlusKitTests", dependencies: ["SMLauncherPlusKit", .product(name: "ProcessKit", package: "ProcessKit"),
                                                                 .product(name: "DownloadKit", package: "DownloadKit"),
-                                                                .product(name: "LauncherKit", package: "LauncherKit")]),
+                                                                .product(name: "LauncherKit", package: "LauncherKit"),
+                                                                .product(name: "ControllerKit", package: "ControllerKit")]),
     ]
 )

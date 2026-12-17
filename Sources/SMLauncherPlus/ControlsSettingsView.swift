@@ -1,5 +1,6 @@
 import AppKit
-import GameController
+import ControllerKit
+import ControllerKitUI
 import LauncherKit
 import SMLauncherPlusKit
 import SwiftUI
@@ -13,10 +14,19 @@ struct ControlsSettingsView: View {
     @State private var config = IniFile(text: "")
     @State private var loadedFor: UUID?
     @State private var saveError: String?
-    @State private var controllers = ControllerMonitor()
+    @State private var pads = PerController(shared: ControlSettings.Pad())
     /// The row waiting for a key press or a click.
     @State private var listening: KeyTarget?
+    /// The row waiting for a press on a controller.
+    @State private var padListening: KeyTarget?
     @State private var monitor: Any?
+
+    private var controllers: ControllerMonitor { model.controllers }
+    /// The buttons of the controller in use: each model keeps its own.
+    private var pad: ControlSettings.Pad {
+        get { pads[controllers.current] }
+        nonmutating set { pads[controllers.current] = newValue }
+    }
 
     var body: some View {
         if let profile = model.currentProfile {
@@ -26,8 +36,24 @@ struct ControlsSettingsView: View {
                     guard loadedFor == profile.uuid, old != new else { return }
                     save(profile)
                 }
-                .onChange(of: listening) { _, button in button == nil ? stopListening() : startListening() }
-                .onDisappear { listening = nil }
+                .onChange(of: pads) { old, new in
+                    guard loadedFor == profile.uuid, old != new else { return }
+                    save(profile)
+                }
+                .onChange(of: listening) { _, target in
+                    if target != nil { padListening = nil }
+                    updateListening()
+                }
+                .onChange(of: padListening) { _, target in
+                    if target != nil { listening = nil }
+                    updateListening()
+                }
+                .onAppear { controllers.startWatchingPresses() }
+                .onDisappear {
+                    listening = nil
+                    padListening = nil
+                    controllers.stopWatchingPresses()
+                }
         } else {
             Section {
                 Text("Install the game to choose its controls.")
@@ -58,33 +84,25 @@ struct ControlsSettingsView: View {
                     GridRow {
                         HStack(spacing: Space.xs) {
                             Text(button.title)
+                                .foregroundStyle(isPressed(.button(button)) ? AnyShapeStyle(Palette.accentText) : AnyShapeStyle(.primary))
                             if let action = button.action {
                                 Text(action).foregroundStyle(.secondary)
                             }
                         }
                         .accessibilityElement(children: .combine)
                         keyCell(.button(button))
-                        Picker(button.title, selection: padBinding(button)) {
-                            ForEach(PadButton.all, id: \.self) { name in
-                                Text(PadButton.title(name)).tag(name)
-                            }
-                            if let value = settings.buttons[button], PadButton.match(value) == nil {
-                                Text("Other (\(value))").tag(value)
-                            }
-                        }
-                        .labelsHidden()
-                        .pickerStyle(.menu)
-                        .buttonStyle(.bordered)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        padCell(.button(button))
                     }
                 }
                 missileRow
             }
             .tint(.primary)
             HStack {
+                Button("Swap A/B and X/Y") { pad.swapFaceButtons() }
+                    .help("Trades the controller's buttons for A and B, and for X and Y. On a Super Nintendo controller, A is on the right and X on top.")
                 Spacer()
-                Button("Restore Defaults") { settings = ControlSettings() }
-                    .disabled(settings == ControlSettings())
+                Button("Restore Defaults") { settings = ControlSettings(); pad = ControlSettings.Pad() }
+                    .disabled(settings.keys == ControlSettings.defaultKeys && settings.missileKey == 0 && pad == ControlSettings.Pad())
             }
         } header: {
             Text("Player 1")
@@ -92,6 +110,14 @@ struct ControlsSettingsView: View {
             footer
         }
         .disabled(model.isPlaying)
+        Section {
+            ConnectedControllersList(controllers, accent: Palette.accent)
+            ControllerIconsPicker(selection: Bindable(controllers).chosenIcons)
+        } header: {
+            Text("Controllers")
+        } footer: {
+            Text("Each kind of controller keeps its own buttons. The game uses those of the one you used last when it starts.")
+        }
         if let saveError {
             Section {
                 Label(saveError, systemImage: "exclamationmark.triangle.fill")
@@ -104,13 +130,14 @@ struct ControlsSettingsView: View {
         if model.isPlaying {
             Text("Quit the game to change these settings.")
         } else {
-            Text("Click a key, then press the new one or click a mouse button. The keyboard and a controller work at the same time. Changes apply the next time you play \(model.currentProfile?.name ?? "").")
+            Text("Click a key or a controller button, then press the new one. A key can also be a mouse click. The keyboard and a controller work at the same time. Changes apply the next time you play \(model.currentProfile?.name ?? "").")
         }
     }
 
     /// The Controller column's heading names what's connected now.
     private var connected: String {
-        controllers.names.isEmpty ? String(localized: "None connected") : controllers.names.formatted(.list(type: .and))
+        guard let current = controllers.current else { return String(localized: "None connected") }
+        return current.name ?? String(localized: "Controller")
     }
 
     // MARK: Keyboard
@@ -121,28 +148,11 @@ struct ControlsSettingsView: View {
     private var missileRow: some View {
         GridRow {
             Text("Fire Missile")
-            .help("Fires one missile without changing the selected weapon. It uses the device Player 1 plays with.")
+                .foregroundStyle(isPressed(.missile) ? AnyShapeStyle(Palette.accentText) : AnyShapeStyle(.primary))
+                .help("Fires one missile without changing the selected weapon. It uses the device Player 1 plays with.")
             keyCell(.missile)
-            Picker("Fire Missile", selection: missilePadBinding) {
-                Text("Not set").tag(0)
-                ForEach(PadButton.all, id: \.self) { name in
-                    if let binding = PadBinding.binding(forButton: name) {
-                        Text(PadButton.title(name)).tag(binding)
-                    }
-                }
-                if settings.missilePad != 0, PadBinding.button(for: settings.missilePad) == nil {
-                    Text("Other (\(settings.missilePad))").tag(settings.missilePad)
-                }
-            }
-            .labelsHidden()
-            .pickerStyle(.menu)
-            .buttonStyle(.bordered)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            padCell(.missile)
         }
-    }
-
-    private var missilePadBinding: Binding<Int> {
-        Binding { settings.missilePad } set: { settings.missilePad = $0 }
     }
 
     /// The SDL name a row's key has, "None" when unbound.
@@ -209,9 +219,15 @@ struct ControlsSettingsView: View {
         return nil
     }
 
-    private func startListening() {
+    private func updateListening() {
         stopListening()
+        guard listening != nil || padListening != nil else { return }
         monitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .flagsChanged, .leftMouseDown, .rightMouseDown, .otherMouseDown]) { event in
+            if padListening != nil {
+                guard event.type == .keyDown, event.keyCode == 53 else { return event }
+                padListening = nil
+                return nil
+            }
             guard let target = listening else { return event }
             // The game reads mouse buttons as keys too (Mouse1 is a left click).
             if [.leftMouseDown, .rightMouseDown, .otherMouseDown].contains(event.type) {
@@ -256,14 +272,37 @@ struct ControlsSettingsView: View {
 
     // MARK: Controller
 
-    private func padBinding(_ button: SNESButton) -> Binding<String> {
-        Binding {
-            let value = settings.buttons[button] ?? ""
-            return PadButton.match(value) ?? value
-        } set: { name in
-            // Picking the same button again keeps the spelling in the file (L1 stays L1).
-            if PadButton.match(settings.buttons[button] ?? "") != name { settings.buttons[button] = name }
+    /// What a row's button has in config.ini, "" for nothing.
+    private func padValue(_ target: KeyTarget) -> String {
+        switch target {
+        case .button(let button): pad.buttons[button] ?? ""
+        case .missile: PadBinding.button(for: pad.missile) ?? (pad.missile == 0 ? "" : String(pad.missile))
         }
+    }
+
+    private func padCell(_ target: KeyTarget) -> some View {
+        let value = padValue(target)
+        return ControllerButtonPicker(String(localized: "Controller button for \(target.title)"),
+                                      selection: Binding { PadButton.button(value) } set: { assign($0, to: target) },
+                                      isListening: Binding { padListening == target } set: { padListening = $0 ? target : nil },
+                                      monitor: controllers, choices: PadButton.all.compactMap(PadButton.button),
+                                      unknown: value.isEmpty ? nil : String(localized: "Other (\(value))"))
+            .pressedHighlight(isPressed(target), accent: Palette.accent, cornerRadius: Radius.control)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func assign(_ button: ControllerButton?, to target: KeyTarget) {
+        let name = button.flatMap(PadButton.name)
+        switch target {
+        case .button(let snes): pad.assign(name, to: snes)
+        case .missile: pad.assign(name, to: nil)
+        }
+    }
+
+    /// Whether what plays this row on the controller is held down now. The left stick moves like the d-pad.
+    private func isPressed(_ target: KeyTarget) -> Bool {
+        if case .button(let button) = target, let direction = button.direction, controllers.leftStick.contains(direction) { return true }
+        return PadButton.button(padValue(target)).map(controllers.pressed.contains) ?? false
     }
 
     // MARK: Files
@@ -271,7 +310,9 @@ struct ControlsSettingsView: View {
     private func load(_ profile: Profile) {
         loadedFor = nil
         listening = nil
+        padListening = nil
         settings = ControlSettings.read(game: profile.gameFolder)
+        pads = ControlSettings.pads(game: profile.gameFolder)
         config = IniFile(text: (try? String(contentsOf: DisplaySettings.configFile(game: profile.gameFolder), encoding: .utf8)) ?? "")
         saveError = nil
         loadedFor = profile.uuid
@@ -280,7 +321,14 @@ struct ControlsSettingsView: View {
     private func save(_ profile: Profile) {
         guard !model.isPlaying else { return }
         do {
-            try settings.write(game: profile.gameFolder)
+            // Only a real change: showing the page must not make the file.
+            if pads != ControlSettings.pads(game: profile.gameFolder) {
+                try ControlSettings.write(pads: pads, game: profile.gameFolder, controller: controllers.current)
+            }
+            // The controller's buttons stay as the line above left them.
+            var keys = settings
+            keys.pad = ControlSettings.read(game: profile.gameFolder).pad
+            try keys.write(game: profile.gameFolder)
             saveError = nil
         } catch {
             saveError = String(localized: "Unable to save the controls: \(error.localizedDescription)")
@@ -320,6 +368,17 @@ extension SNESButton {
         }
     }
 
+    /// The d-pad direction this is, if it's one.
+    var direction: ControllerButton? {
+        switch self {
+        case .up: .dpadUp
+        case .down: .dpadDown
+        case .left: .dpadLeft
+        case .right: .dpadRight
+        default: nil
+        }
+    }
+
     /// What the button does in Super Metroid with its default controller setup.
     var action: String? {
         switch self {
@@ -332,41 +391,6 @@ extension SNESButton {
         case .start: String(localized: "Pause")
         case .select: String(localized: "Switch item")
         default: nil
-        }
-    }
-}
-
-/// The controller buttons the game knows, named by where they sit so the names fit any controller.
-enum PadButton {
-    static let all = ["DpadUp", "DpadDown", "DpadLeft", "DpadRight", "A", "B", "X", "Y",
-                      "Lb", "Rb", "L2", "R2", "L3", "R3", "Back", "Start", "Guide"]
-
-    /// The list's name for a value in the file, with the game's aliases (L1 is Lb); nil for a combination.
-    static func match(_ value: String) -> String? {
-        let alias = ["l1": "Lb", "r1": "Rb"][value.lowercased()]
-        return alias ?? all.first { $0.caseInsensitiveCompare(value) == .orderedSame }
-    }
-
-    static func title(_ name: String) -> String {
-        switch name {
-        case "DpadUp": String(localized: "D-pad Up")
-        case "DpadDown": String(localized: "D-pad Down")
-        case "DpadLeft": String(localized: "D-pad Left")
-        case "DpadRight": String(localized: "D-pad Right")
-        case "A": String(localized: "Bottom Button")
-        case "B": String(localized: "Right Button")
-        case "X": String(localized: "Left Button")
-        case "Y": String(localized: "Top Button")
-        case "Lb": String(localized: "Left Shoulder")
-        case "Rb": String(localized: "Right Shoulder")
-        case "L2": String(localized: "Left Trigger")
-        case "R2": String(localized: "Right Trigger")
-        case "L3": String(localized: "Left Stick Press")
-        case "R3": String(localized: "Right Stick Press")
-        case "Back": String(localized: "Back (View)")
-        case "Start": String(localized: "Start (Menu)")
-        case "Guide": String(localized: "Home")
-        default: name
         }
     }
 }
@@ -402,30 +426,5 @@ enum KeyTitle {
         case "mouse5": String(localized: "Mouse Button 5")
         default: name.hasPrefix("Keypad") ? name.replacingOccurrences(of: "Keypad", with: String(localized: "Keypad")) : name
         }
-    }
-}
-
-/// Names of the connected game controllers, kept current as they connect and disconnect.
-/// Ported from AM2R Launcher Plus.
-@MainActor @Observable
-final class ControllerMonitor {
-    private(set) var names: [String] = []
-    @ObservationIgnored private var observers: [NSObjectProtocol] = []
-
-    init() {
-        refresh()
-        for name in [Notification.Name.GCControllerDidConnect, .GCControllerDidDisconnect] {
-            observers.append(NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { self?.refresh() }
-            })
-        }
-    }
-
-    private func refresh() {
-        names = Self.connected()
-    }
-
-    static func connected() -> [String] {
-        GCController.controllers().map { $0.vendorName ?? String(localized: "Controller") }
     }
 }
