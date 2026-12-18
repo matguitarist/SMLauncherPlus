@@ -33,8 +33,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/matguitarist/ControllerKit",
       "state" : {
-        "revision" : "674064f8a3f23266b78afeab0601f10bfebaf1a5",
-        "version" : "0.3.3"
+        "revision" : "0bc6e32d098aa201a304764d55256b7a244fc626",
+        "version" : "0.3.4"
       }
     },
     {
