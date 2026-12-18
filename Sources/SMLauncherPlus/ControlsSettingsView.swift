@@ -1,7 +1,7 @@
 import AppKit
 import ControllerKit
 import ControllerKitUI
-import LauncherKit
+import LauncherKitUI
 import SMLauncherPlusKit
 import SwiftUI
 
@@ -30,6 +30,9 @@ struct ControlsSettingsView: View {
 
     var body: some View {
         if let profile = model.currentProfile {
+            ProfileSettingsSection(profiles: model.profiles, current: profile, isPlaying: model.isPlaying) {
+                model.selection = $0.uuid
+            }
             form
                 .task(id: LoadKey(profile: profile.uuid, playing: model.isPlaying)) { load(profile) }
                 .onChange(of: settings) { old, new in
@@ -96,11 +99,7 @@ struct ControlsSettingsView: View {
     }
 
     private var footer: Text {
-        if model.isPlaying {
-            Text("Quit the game to change these settings.")
-        } else {
-            Text("Click a key or a controller button, then press the new one. A key can also be a mouse click. The keyboard and a controller work at the same time. Changes apply the next time you play \(model.currentProfile?.name ?? "").")
-        }
+        Text("Click a key or a controller button, then press the new one. A key can also be a mouse click. The keyboard and a controller work at the same time. Changes apply the next time you play \(model.currentProfile?.name ?? "").")
     }
 
     /// The Controller column's heading names what's connected now.

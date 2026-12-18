@@ -1261,7 +1261,7 @@
         }
       }
     },
-    "Fullscreen": {
+    "Full screen": {
       "localizations": {
         "fr": {
           "stringUnit": {
@@ -4051,12 +4051,12 @@
         }
       }
     },
-    "VSync": {
+    "V-Sync": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "VSync"
+            "value": "Synchronisation verticale"
           }
         }
       }

@@ -1,3 +1,4 @@
+import LauncherKitUI
 import SMLauncherPlusKit
 import SwiftUI
 
@@ -11,6 +12,9 @@ struct SoundSettingsView: View {
 
     var body: some View {
         if let profile = model.currentProfile {
+            ProfileSettingsSection(profiles: model.profiles, current: profile, isPlaying: model.isPlaying) {
+                model.selection = $0.uuid
+            }
             form
                 .task(id: LoadKey(profile: profile.uuid, playing: model.isPlaying)) { load(profile) }
                 .onChange(of: settings) { old, new in
@@ -28,27 +32,7 @@ struct SoundSettingsView: View {
     @ViewBuilder private var form: some View {
         Section {
             Toggle("Play sound", isOn: $settings.enabled)
-            LabeledContent("Volume") {
-                HStack(spacing: Space.sm) {
-                    // No step: its 21 tick marks would crowd the row; the binding moves in fives like the game's keys.
-                    Slider(value: volume, in: 0...100) {
-                        Text("Volume")
-                    } minimumValueLabel: {
-                        Image(systemName: "speaker.fill").foregroundStyle(.secondary).accessibilityHidden(true)
-                    } maximumValueLabel: {
-                        Image(systemName: "speaker.wave.3.fill").foregroundStyle(.secondary).accessibilityHidden(true)
-                    }
-                    .labelsHidden()
-                    .accessibilityValue(Text(percent(settings.volume)))
-                    // The widest value holds the place, so the slider keeps its length as the number changes.
-                    ZStack(alignment: .trailing) {
-                        Text(percent(100)).hidden()
-                        Text(percent(settings.volume))
-                    }
-                    .monospacedDigit()
-                    .accessibilityHidden(true)
-                }
-            }
+            VolumeRow(value: $settings.volume)
             .disabled(!settings.enabled)
         } header: {
             Text("Sound")
@@ -65,20 +49,11 @@ struct SoundSettingsView: View {
     }
 
     @ViewBuilder private var footer: some View {
-        if model.isPlaying {
-            Text("Quit the game to change these settings.")
-        } else {
+        if !model.isPlaying {
             Text("Changes apply the next time you play \(model.currentProfile?.name ?? ""). While you play, Keypad + and Keypad − change the volume.")
         }
     }
 
-    private var volume: Binding<Double> {
-        Binding { Double(settings.volume) } set: { settings.volume = SoundSettings.clamp(Int(($0 / 5).rounded()) * 5) }
-    }
-
-    private func percent(_ volume: Int) -> String {
-        (Double(volume) / 100).formatted(.percent)
-    }
 
     // MARK: Files
 

@@ -1,3 +1,4 @@
+import LauncherKitUI
 import SMLauncherPlusKit
 import SwiftUI
 
@@ -12,6 +13,9 @@ struct DisplaySettingsView: View {
 
     var body: some View {
         if let profile = model.currentProfile {
+            ProfileSettingsSection(profiles: model.profiles, current: profile, isPlaying: model.isPlaying) {
+                model.selection = $0.uuid
+            }
             form(profile)
                 .task(id: LoadKey(profile: profile.uuid, playing: model.isPlaying, filters: model.retroArchChanges)) { load(profile) }
                 .onChange(of: settings) { old, new in
@@ -28,9 +32,9 @@ struct DisplaySettingsView: View {
 
     @ViewBuilder private func form(_ profile: Profile) -> some View {
         Section {
-            Toggle("Fullscreen", isOn: $settings.fullscreen)
+            Toggle("Full screen", isOn: $settings.fullscreen)
             Toggle(isOn: $settings.vsync) {
-                Text("VSync")
+                Text("V-Sync")
                 Text("Smooth motion with no tearing. Off lowers input lag a little.")
             }
         } header: {
@@ -93,9 +97,7 @@ struct DisplaySettingsView: View {
     }
 
     @ViewBuilder private var footer: some View {
-        if model.isPlaying {
-            Text("Quit the game to change these settings.")
-        } else {
+        if !model.isPlaying {
             Text("Changes apply the next time you play \(model.currentProfile?.name ?? "").")
         }
     }
