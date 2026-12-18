@@ -22,7 +22,7 @@ let package = Package(
         // Profile names and files, save backups, upstream updates, shared by my game launchers.
         .package(url: "https://github.com/matguitarist/LauncherKit", from: "0.6.0"),
         // Controllers, their buttons' names and icons, shared by my apps.
-        .package(url: "https://github.com/matguitarist/ControllerKit", from: "0.4.0"),
+        .package(url: "https://github.com/matguitarist/ControllerKit", from: "0.8.0"),
     ],
     targets: [
         // Rules and data logic with no SwiftUI, so tests run without the app.

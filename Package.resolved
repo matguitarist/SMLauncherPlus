@@ -1,5 +1,5 @@
 {
-  "originHash" : "c0b07a0b56fb6128740e23a2fa3eab59fb82cf2c0f321b5bc0df56c8eb4abd22",
+  "originHash" : "e4a89a9fbc80118c3b4e3cf748ef8805e9a85564c208fc41a565eea9aed128aa",
   "pins" : [
     {
       "identity" : "appshellkit",
@@ -33,8 +33,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/matguitarist/ControllerKit",
       "state" : {
-        "revision" : "af8b25191cc2c56b5ff955e7caf39268781c155c",
-        "version" : "0.4.0"
+        "revision" : "a9609ae5e8fb9ec2e6446f102cc3e9cc2420beda",
+        "version" : "0.8.0"
       }
     },
     {

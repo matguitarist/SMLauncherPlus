@@ -63,61 +63,30 @@ struct ControlsSettingsView: View {
     }
 
     @ViewBuilder private var form: some View {
-        Section {
-            // Neutral controls: a column of accent-colored keys and buttons would shout.
-            Grid(alignment: .leading, horizontalSpacing: Space.lg, verticalSpacing: Space.xs) {
-                GridRow(alignment: .firstTextBaseline) {
-                    Text("Button")
-                    Text("Keyboard")
-                    VStack(alignment: .leading) {
-                        Text("Controller")
-                        Text(connected)
-                            .font(.caption)
-                            .lineLimit(1)
-                            .truncationMode(.tail)
-                            .help(connected)
-                    }
+        ControllersSection(controllers, accent: Palette.accent,
+                           footer: Text("Each kind of controller keeps its own buttons. The game uses those of the one you used last when it starts."))
+        ButtonMappingSection(
+            rows: SNESButton.display.map { button in
+                ButtonMappingRow(id: "\(button)", title: button.title, action: button.action, isPressed: isPressed(.button(button))) {
+                    keyCell(.button(button))
+                } controller: {
+                    padCell(.button(button))
                 }
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                ForEach(SNESButton.display) { button in
-                    GridRow {
-                        HStack(spacing: Space.xs) {
-                            Text(button.title)
-                                .foregroundStyle(isPressed(.button(button)) ? AnyShapeStyle(Palette.accentText) : AnyShapeStyle(.primary))
-                            if let action = button.action {
-                                Text(action).foregroundStyle(.secondary)
-                            }
-                        }
-                        .accessibilityElement(children: .combine)
-                        keyCell(.button(button))
-                        padCell(.button(button))
-                    }
+            } + [
+                ButtonMappingRow(id: "missile", title: KeyTarget.missile.title, isPressed: isPressed(.missile)) {
+                    keyCell(.missile)
+                } controller: {
+                    padCell(.missile)
                 }
-                missileRow
-            }
-            .tint(.primary)
-            HStack {
-                Button("Swap A/B and X/Y") { pad.swapFaceButtons() }
-                    .help("Trades the controller's buttons for A and B, and for X and Y. On a Super Nintendo controller, A is on the right and X on top.")
-                Spacer()
-                Button("Restore Defaults") { settings = ControlSettings(); pad = ControlSettings.Pad() }
-                    .disabled(settings.keys == ControlSettings.defaultKeys && settings.missileKey == 0 && pad == ControlSettings.Pad())
-            }
-        } header: {
-            Text("Player 1")
-        } footer: {
-            footer
-        }
+            ],
+            controllerCaption: connected,
+            swap: (.faceButtons, { pad.swapFaceButtons() }),
+            restore: { settings = ControlSettings(); pad = ControlSettings.Pad() },
+            canRestore: !(settings.keys == ControlSettings.defaultKeys && settings.missileKey == 0 && pad == ControlSettings.Pad()),
+            accent: Palette.accentText,
+            footer: footer
+        )
         .disabled(model.isPlaying)
-        Section {
-            ConnectedControllersList(controllers, accent: Palette.accent)
-            ControllerIconsPicker(selection: Bindable(controllers).chosenIcons)
-        } header: {
-            Text("Controllers")
-        } footer: {
-            Text("Each kind of controller keeps its own buttons. The game uses those of the one you used last when it starts.")
-        }
         if let saveError {
             Section {
                 Label(saveError, systemImage: "exclamationmark.triangle.fill")
@@ -126,7 +95,7 @@ struct ControlsSettingsView: View {
         }
     }
 
-    @ViewBuilder private var footer: some View {
+    private var footer: Text {
         if model.isPlaying {
             Text("Quit the game to change these settings.")
         } else {
