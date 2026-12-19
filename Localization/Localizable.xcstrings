@@ -1421,16 +1421,6 @@
         }
       }
     },
-    "Install %@ in this profile. Your saves, settings and mods stay. (⇧⌘U)": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Installer la version %@ dans ce profil. Vos sauvegardes, réglages et mods sont conservés. (⇧⌘U)"
-          }
-        }
-      }
-    },
     "Install Game": {
       "localizations": {
         "fr": {
@@ -2421,16 +2411,6 @@
         }
       }
     },
-    "Read what changed since %@": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lire ce qui a changé depuis la %@"
-          }
-        }
-      }
-    },
     "Read what the game wrote before it stopped": {
       "localizations": {
         "fr": {
@@ -3217,16 +3197,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "SuperMetroidRecomp %@"
-          }
-        }
-      }
-    },
-    "SuperMetroidRecomp %@ is available": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "SuperMetroidRecomp %@ est disponible"
           }
         }
       }
@@ -4131,6 +4101,16 @@
         }
       }
     },
+    "Wait for the install to finish": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attendez la fin de l’installation"
+          }
+        }
+      }
+    },
     "Wait for the install to finish to move the data folder.": {
       "localizations": {
         "fr": {
@@ -4167,26 +4147,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ce que fait SM Launcher Plus est noté ici : téléchargements, installations, et chaque démarrage ou arrêt du jeu."
-          }
-        }
-      }
-    },
-    "What's New": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nouveautés"
-          }
-        }
-      }
-    },
-    "What's New in SuperMetroidRecomp %@": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nouveautés de SuperMetroidRecomp %@"
           }
         }
       }

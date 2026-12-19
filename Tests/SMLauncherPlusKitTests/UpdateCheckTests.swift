@@ -14,11 +14,11 @@ struct UpdateCheckTests {
 
     func latest(_ versions: [String]) -> UpdateCheck.Latest {
         let release = GameRelease(version: versions[0], tag: "v" + versions[0], zipName: "z.zip", zipURL: URL(string: "https://example.com/z.zip")!, size: 1, sha256: "")
-        return UpdateCheck.Latest(release: release, notes: versions.map { .init(version: $0, published: nil, body: "Notes \($0)", page: nil) }, checkedAt: .now)
+        return UpdateCheck.Latest(release: release, notes: versions.map { .init(tag: $0, notes: "Notes \($0)") }, checkedAt: .now)
     }
 
     @Test func whatsNewListsEveryVersionSinceTheInstalledOne() {
-        #expect(latest(["0.4.8", "0.4.7", "0.4.6", "0.4.5"]).notes(since: "0.4.6").map(\.version) == ["0.4.8", "0.4.7"])
+        #expect(latest(["0.4.8", "0.4.7", "0.4.6", "0.4.5"]).notes(since: "0.4.6").map(\.tag) == ["0.4.8", "0.4.7"])
         #expect(latest(["0.4.6"]).notes(since: "0.4.6").isEmpty)
     }
 
@@ -37,9 +37,9 @@ struct UpdateCheckTests {
          {"id": 2, "tag_name": "v0.5.0-rc.1", "published_at": null, "assets": [], "body": "rc", "prerelease": true},
          {"id": 1, "tag_name": "v0.4.6", "published_at": "2026-11-13T23:38:04Z", "assets": [], "body": null}]
         """
-        let notes = GameRelease.notes(from: try GitHubRelease.decodeList(Data(json.utf8)))
-        #expect(notes.map(\.version) == ["0.4.7", "0.4.6"])
-        #expect(notes[0].body == "# 0.4.7\nFixes." && notes[0].page?.lastPathComponent == "v0.4.7" && notes[1].body.isEmpty)
+        let notes = VersionChanges.notes(from: try GitHubRelease.decodeList(Data(json.utf8)))
+        #expect(notes.map(\.tag) == ["0.4.7", "0.4.6"])
+        #expect(notes[0].notes == "# 0.4.7\nFixes." && notes[0].page?.lastPathComponent == "v0.4.7" && !notes[1].hasMarkdownNotes)
     }
 
     @Test func releaseNotesBecomeHeadingsParagraphsAndBullets() {

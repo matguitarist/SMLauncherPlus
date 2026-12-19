@@ -336,7 +336,7 @@ enum SeedData {
                                   size: 16_400_000, sha256: String(repeating: "0", count: 64))
         let page = URL(string: "https://github.com/mstan/SuperMetroidRecomp/releases/tag/v0.4.8")!
         return UpdateCheck.Latest(release: release, notes: [
-            .init(version: "0.4.8", published: Date(timeIntervalSince1970: 1_795_600_000), body: """
+            .init(tag: "0.4.8", published: Date(timeIntervalSince1970: 1_795_600_000), notes: """
             # Super Metroid 0.4.8
 
             The pause map remembers its zoom between visits, and the minimap no longer
@@ -347,11 +347,11 @@ enum SeedData {
             - **Quick morph:** press Down twice to morph without stopping.
             - **Item counter:** show collected items on the pause screen.
             """, page: page),
-            .init(version: "0.4.7", published: Date(timeIntervalSince1970: 1_795_300_000), body: """
+            .init(tag: "0.4.7", published: Date(timeIntervalSince1970: 1_795_300_000), notes: """
             Super Metroid v0.4.7 fixes a crash when a controller was unplugged during
             the Ceres escape, and keeps `config.ini` comments when settings are saved.
             """, page: nil),
-            .init(version: "0.4.6", published: Date(timeIntervalSince1970: 1_795_100_000), body: "Already installed.", page: nil),
+            .init(tag: "0.4.6", published: Date(timeIntervalSince1970: 1_795_100_000), notes: "Already installed.", page: nil),
         ], checkedAt: .now)
     }
 

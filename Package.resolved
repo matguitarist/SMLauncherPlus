@@ -1,5 +1,5 @@
 {
-  "originHash" : "4c47489d6bfbdeed7a4d169c480aa5c60b9dd6878ca6c4bd29eee58d4e9c64fc",
+  "originHash" : "2595e77fcab3ee7342f162f86879056ec4efd00d89ad332709d22eb06ae88849",
   "pins" : [
     {
       "identity" : "appshellkit",
@@ -60,8 +60,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/matguitarist/LauncherKit",
       "state" : {
-        "revision" : "680833f9fe530bb7373f416d0bd1a7cd5d33ceb3",
-        "version" : "0.8.0"
+        "revision" : "e760f6c04c668ce78c7d269f8d4b7c1ede044ea2",
+        "version" : "0.9.1"
       }
     },
     {

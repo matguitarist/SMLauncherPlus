@@ -538,7 +538,7 @@ extension SelfTest {
         let latest = SeedData.latestUpdate()
         model.latestUpdate = latest
         check("a newer release shows the banner", model.availableUpdate(for: profile)?.version == "0.4.8")
-        check("What's New lists every version since the profile's", latest.notes(since: profile.gameVersion).map(\.version) == ["0.4.8", "0.4.7"])
+        check("What's New lists every version since the profile's", latest.notes(since: profile.gameVersion).map(\.tag) == ["0.4.8", "0.4.7"])
         profile.gameVersion = "0.4.8"
         check("the latest version shows no banner", model.availableUpdate(for: profile) == nil)
         // Offline, a forced check says why and keeps the last answer.
@@ -554,7 +554,7 @@ extension SelfTest {
             await model.checkForGameUpdate(force: true)
             let live = model.latestUpdate
             check("GitHub answers with the latest release and its notes",
-                  live != nil && live?.version.isEmpty == false && live?.notes.first?.version == live?.version && live?.notes.first?.body.isEmpty == false,
+                  live != nil && live?.version.isEmpty == false && live?.notes.first?.tag == live?.version && live?.notes.first?.hasMarkdownNotes == true,
                   model.updateCheckMessage ?? "\(String(describing: live?.version))")
             check("the answer is kept for the next launch", UpdateCheck.read(from: DataFolder.latestUpdate) == live)
         }

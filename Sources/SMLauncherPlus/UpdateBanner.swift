@@ -56,36 +56,18 @@ struct UpdateBanner: View {
 
     var body: some View {
         @Bindable var model = model
-        HStack(spacing: Space.lg) {
-            Label(String(localized: "SuperMetroidRecomp \(latest.version) is available"), systemImage: "arrow.down.circle.fill")
-                .foregroundStyle(Palette.accentText)
-                .fixedSize()
-                .gridProbe("update-message", area: "update-banner")
-            Spacer(minLength: Space.lg)
-            Button("What's New") { model.showWhatsNew = true }
-                .help(String(localized: "Read what changed since \(profile.gameVersion)"))
-            Button("Update") { model.update(profile) }
-                .buttonStyle(.borderedProminent)
-                .disabled(model.isPlaying || model.install != nil)
-                .help(model.isPlaying ? String(localized: "Quit the game to update")
-                                      : String(localized: "Install \(latest.version) in this profile. Your saves, settings and mods stay. (⇧⌘U)"))
-        }
-        .padding(.horizontal, Space.lg)
-        .padding(.vertical, Space.md)
-        .frame(minWidth: 480)
-        .fixedSize()
-        .cardBackground(Radius.banner)
-        .gridArea("update-banner", inset: Space.md)
-        .accessibilityElement(children: .contain)
-        .sheet(isPresented: $model.showWhatsNew) {
-            LauncherKitUI.WhatsNewSheet(
-                title: String(localized: "What's New in SuperMetroidRecomp \(latest.version)"),
-                installedVersion: profile.gameVersion,
-                versions: latest.notes(since: profile.gameVersion).map(\.versionChanges),
-                repo: GameRelease.upstream,
-                accentText: Palette.accentText,
-                onUpdate: model.isPlaying ? nil : { model.update(profile) }
-            )
+        EngineUpdateBanner(
+            engine: GameRelease.repo,
+            version: latest.version,
+            installedVersion: profile.gameVersion,
+            versions: latest.notes(since: profile.gameVersion),
+            repo: GameRelease.upstream,
+            disabledReason: model.isPlaying ? String(localized: "Quit the game to update")
+                : model.install != nil ? String(localized: "Wait for the install to finish") : nil,
+            accentText: Palette.accentText,
+            showsNotes: $model.showWhatsNew
+        ) {
+            model.update(profile)
         }
     }
 }
