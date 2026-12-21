@@ -23,6 +23,8 @@ let package = Package(
         .package(url: "https://github.com/matguitarist/LauncherKit", from: "0.9.1"),
         // Controllers, their buttons' names and icons, shared by my apps.
         .package(url: "https://github.com/matguitarist/ControllerKit", from: "0.8.0"),
+        // Game art thumbnails decoded off the main thread, preferring HEIC.
+        .package(url: "https://github.com/matguitarist/PictureKit", from: "0.4.0"),
     ],
     targets: [
         // Rules and data logic with no SwiftUI, so tests run without the app.
@@ -31,7 +33,8 @@ let package = Package(
                                                          .product(name: "ArchiveKit", package: "ArchiveKit"),
                                                          .product(name: "DownloadKit", package: "DownloadKit"),
                                                          .product(name: "LauncherKit", package: "LauncherKit"),
-                                                         .product(name: "ControllerKit", package: "ControllerKit")]),
+                                                         .product(name: "ControllerKit", package: "ControllerKit"),
+                                                         .product(name: "PictureKit", package: "PictureKit")]),
         .executableTarget(
             name: "SMLauncherPlus",
             dependencies: ["SMLauncherPlusKit", .product(name: "AppShellUpdates", package: "AppShellKit"),

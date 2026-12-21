@@ -1,5 +1,6 @@
+import CoreGraphics
 import Foundation
-import ImageIO
+import PictureKit
 
 /// The player's own pictures and manual for Super Metroid, from their emulation front-end's media folder (S-050).
 /// Read where they are, never copied: the launcher ships no Nintendo art, and keeps none.
@@ -38,7 +39,7 @@ public struct GameArt: Equatable, Sendable {
     static let logoFolders = ["logos", "wheel", "marquees", "Named_Logos"]
     static let boxFolders = ["2dboxes", "covers", "boxart", "box2dfront", "Named_Boxarts", "3dboxes"]
     static let manualFolders = ["manuals"]
-    static let imageExtensions = ["png", "jpg", "jpeg", "heic", "webp"]
+    static let imageExtensions = PictureFile.imageExtensions
 
     /// Where front-ends keep Super Nintendo media, in the player's home folder. Missing ones are skipped.
     public static func standardRoots(home: URL = FileManager.default.homeDirectoryForCurrentUser) -> [URL] {
@@ -96,13 +97,6 @@ public struct GameArt: Equatable, Sendable {
     /// A picture decoded at most `maxPixels` on its long side, off the main thread, straight from the
     /// player's file. Nothing is written anywhere.
     public static func image(at url: URL, maxPixels: Int) -> CGImage? {
-        guard let source = CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary) else { return nil }
-        let options: [CFString: Any] = [
-            kCGImageSourceCreateThumbnailFromImageAlways: true,
-            kCGImageSourceCreateThumbnailWithTransform: true,
-            kCGImageSourceThumbnailMaxPixelSize: maxPixels,
-            kCGImageSourceShouldCacheImmediately: true,
-        ]
-        return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
+        Pictures.thumbnail(at: url, maxPixels: maxPixels)
     }
 }
