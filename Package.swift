@@ -16,7 +16,7 @@ let package = Package(
         // The game's releases, its zip and the RetroArch filters, checked against their SHA-256, shared by my apps.
         .package(url: "https://github.com/matguitarist/DownloadKit", from: "0.3.0"),
         // Moving the data folder to another disk without losing a file, shared by my Mac apps.
-        .package(url: "https://github.com/matguitarist/FileKit", from: "0.3.0"),
+        .package(url: "https://github.com/matguitarist/FileKit", from: "0.4.0"),
         // The self-test's lines and exit code, the snapshots and the /tmp guard, shared by my Mac apps.
         .package(url: "https://github.com/matguitarist/AppTestKit", from: "0.3.1"),
         // Profile names and files, save backups, upstream updates, shared by my game launchers.
