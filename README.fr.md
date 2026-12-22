@@ -1,12 +1,17 @@
 # SM Launcher Plus
 
-*[Read in English](README.md)*
+> [English version](README.md)
 
 Un lanceur natif pour Mac à puce Apple qui installe, met à jour et lance
 [SuperMetroidRecomp](https://github.com/mstan/SuperMetroidRecomp), un portage natif de Super Metroid,
 à partir de votre propre ROM, avec ses mods, en gardant vos sauvegardes et réglages d’une version à l’autre.
 
 **[Télécharger SM Launcher Plus](https://github.com/matguitarist/SMLauncherPlus/releases/latest/download/SMLauncherPlus.dmg)** (macOS 26 ou plus récent)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/play-dark.webp">
+  <img src="docs/screenshots/play-light.webp" alt="Page Jouer de SM Launcher Plus">
+</picture>
 
 Il vous faut votre propre copie de Super Metroid (Japan, USA). SM Launcher Plus ne télécharge, ne copie
 et ne distribue jamais la ROM ni aucune image de Nintendo, et n’inclut aucun fichier du jeu : il
