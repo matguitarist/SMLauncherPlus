@@ -23,6 +23,10 @@ struct SMLauncherPlusApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @State private var model = AppModel(container: Store.makeContainer())
 
+    init() {
+        ThemeStore.configure(brand: AccentOption(id: "brand", name: "Power Suit", shades: .init(light: 0xFFC97A, base: 0xF2A33A, deep: 0xB86E12), darkText: true))
+    }
+
     var body: some Scene {
         Window("SM Launcher Plus", id: "main") {
             ContentView()
