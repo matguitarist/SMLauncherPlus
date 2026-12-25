@@ -1,5 +1,12 @@
 # Fix log
 
+## 2026-12-25 The sidebar went blank when a game update was available
+
+Symptom: with "SuperMetroidRecomp … is available" on the Play page, the sidebar was empty and the page ran under the title bar, at any usual window size.
+Cause: the banner's text has `fixedSize(vertical:)`. The split view asks its columns for their smallest size at almost no width, and the text answered with one line per letter, so the columns were laid out taller than the window and the sidebar's rows ended up above it.
+Fix: `ProfileSummary` uses `ScrollsWhenTall`, as the other launchers do since 2026-12-02. The self-test measures the sidebar at the smallest window size with each banner (`sidebarAtSmallestSize`).
+Rule: A page that can grow (banners, errors) sits in a scroll view. Test it in its tallest state, at the smallest window size, and look at the sidebar too.
+
 ## 2026-12-24 The build could install an app with a broken signature
 
 Symptom: `./build.sh` said "installed … (signed: …)", but the app's signature didn't verify.

@@ -538,6 +538,17 @@ extension SelfTest {
         let latest = SeedData.latestUpdate()
         model.latestUpdate = latest
         check("a newer release shows the banner", model.availableUpdate(for: profile)?.version == "0.4.8")
+        // The Play page at its tallest: the update banner under the one for a game that stopped.
+        let (page, selection, failure) = (model.sidebar, model.selection, model.lastGameFailure)
+        model.sidebar = .play
+        model.selection = profile.uuid
+        let updateOnly = await sidebarAtSmallestSize()
+        check("the update banner leaves the sidebar in place", updateOnly.fits, updateOnly.detail)
+        model.lastGameFailure = GameFailure(profile: profile.uuid, log: SeedData.gameLog(), status: 6, pid: 1,
+                                            gameFolder: profile.gameFolder, newCrashFiles: [])
+        let both = await sidebarAtSmallestSize()
+        check("…and so do both banners together", both.fits, both.detail)
+        (model.sidebar, model.selection, model.lastGameFailure) = (page, selection, failure)
         check("What's New lists every version since the profile's", latest.notes(since: profile.gameVersion).map(\.tag) == ["0.4.8", "0.4.7"])
         profile.gameVersion = "0.4.8"
         check("the latest version shows no banner", model.availableUpdate(for: profile) == nil)
