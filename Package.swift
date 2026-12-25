@@ -6,7 +6,7 @@ let package = Package(
     platforms: [.macOS(.v26)],
     dependencies: [
         // Sparkle updates, the language picker and window behavior, shared by my Mac apps. Brings Sparkle.
-        .package(url: "https://github.com/matguitarist/AppShellKit", from: "0.5.0"),
+        .package(url: "https://github.com/matguitarist/AppShellKit", from: "0.5.1"),
         // The Log page's viewer, shared by my Mac apps.
         .package(url: "https://github.com/matguitarist/LogKit", from: "0.8.0"),
         // Runs zip, the game's --help and the tests' tools, with output read safely, shared by my Mac apps.
@@ -18,7 +18,7 @@ let package = Package(
         // Moving the data folder to another disk without losing a file, shared by my Mac apps.
         .package(url: "https://github.com/matguitarist/FileKit", from: "0.5.0"),
         // The self-test's lines and exit code, the snapshots and the /tmp guard, shared by my Mac apps.
-        .package(url: "https://github.com/matguitarist/AppTestKit", from: "0.4.0"),
+        .package(url: "https://github.com/matguitarist/AppTestKit", from: "0.4.1"),
         // Profile names and files, save backups, upstream updates, shared by my game launchers.
         .package(url: "https://github.com/matguitarist/LauncherKit", from: "0.10.0"),
         // Controllers, their buttons' names and icons, shared by my apps.

@@ -542,11 +542,11 @@ extension SelfTest {
         let (page, selection, failure) = (model.sidebar, model.selection, model.lastGameFailure)
         model.sidebar = .play
         model.selection = profile.uuid
-        let updateOnly = await sidebarAtSmallestSize()
+        let updateOnly = await SidebarFit.atSmallestSize()
         check("the update banner leaves the sidebar in place", updateOnly.fits, updateOnly.detail)
         model.lastGameFailure = GameFailure(profile: profile.uuid, log: SeedData.gameLog(), status: 6, pid: 1,
                                             gameFolder: profile.gameFolder, newCrashFiles: [])
-        let both = await sidebarAtSmallestSize()
+        let both = await SidebarFit.atSmallestSize()
         check("…and so do both banners together", both.fits, both.detail)
         (model.sidebar, model.selection, model.lastGameFailure) = (page, selection, failure)
         check("What's New lists every version since the profile's", latest.notes(since: profile.gameVersion).map(\.tag) == ["0.4.8", "0.4.7"])
