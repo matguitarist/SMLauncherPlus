@@ -1,5 +1,12 @@
 # Fix log
 
+## 2026-12-24 The build could install an app with a broken signature
+
+Symptom: `./build.sh` said "installed … (signed: …)", but the app's signature didn't verify.
+Cause: the script took the first certificate listed, which can be listed and still not sign, and hid codesign's failure with `|| true`.
+Fix: `build.sh` tries each certificate on a small file and uses the first that signs, stops when compiling, signing or verifying fails, and replaces the installed app only after that.
+Rule: Never hide a signing failure. Verify the finished app before it replaces the one that works.
+
 ## 2026-12-09 A reinstall that fails leaves half a profile
 
 Symptom: when reinstalling a profile failed (a file in it that couldn't be deleted), the profile lost most of its
